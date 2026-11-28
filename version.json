@@ -38,6 +38,7 @@
     "Tombol Tanpa Logo dihapus — pilihan tanpa logo sekarang langsung dari kotak pilihan logo",
     "Pratinjau makin persis kertas asli: ada margin kiri-kanan seperti hasil print dan jarak baris kosong (di atas Vehicle No. & penutup) kini sama tinggi dengan di print",
     "Margin pratinjau diperbaiki: tepi kertas yang memang tidak bisa dicetak printer kini tampil di pratinjau — teks tidak lagi mepet tepi kartu",
-    "Statistik penggunaan anonim untuk pengembang (laporan buka aplikasi & mencetak) — bisa dimatikan di Pengaturan → Privasi & Statistik"
+    "Statistik penggunaan anonim untuk pengembang (laporan buka aplikasi & mencetak) — bisa dimatikan di Pengaturan → Privasi & Statistik",
+    "Tes cetak kini mengikuti susunan dari admin secara utuh — termasuk gambar tes yang diterbitkan admin, bukan hanya teksnya"
   ]
 }
