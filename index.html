@@ -1005,7 +1005,7 @@
                         <input type="checkbox" id="test-pakai-template" onchange="aturTesCetak()">
                     </label>
                     <div class="setting-row">
-                        <div class="setting-copy"><strong>Gambar</strong><span>Gambar dicetak di bagian atas tes.</span></div>
+                        <div class="setting-copy"><strong>Gambar</strong><span>Gambar dicetak di bagian atas tes. Gambar unggahanmu ikut diterbitkan ke semua pengguna saat kamu menekan Publikasikan ke Global — tes cetak mereka akan memakai gambar yang sama.</span></div>
                     </div>
                     <div class="flex flex-col gap-2" style="margin: 4px 0 8px;">
                         <label class="flex items-center gap-2 text-sm"><input type="radio" name="test-gambar" value="tidak" onchange="aturTesCetak()"> Tanpa gambar</label>
@@ -1015,6 +1015,7 @@
                         <input type="file" id="in-test-file" accept="image/*" class="hidden">
                         <div id="test-gambar-preview" class="hidden" style="text-align: center;">
                             <img id="test-gambar-preview-img" alt="Pratinjau gambar tes" style="max-width: 60%; max-height: 90px; object-fit: contain; background: #fff; border-radius: 8px; padding: 6px;">
+                            <div class="mt-2"><button type="button" class="template-action danger" onclick="hapusGambarTes()">Hapus gambar tes</button></div>
                         </div>
                     </div>
                     <label class="setting-row" style="cursor: pointer;">
@@ -1029,7 +1030,7 @@
                     <button type="button" class="primary-button" style="width: 100%; margin-top: 10px;" onclick="testPrinter()">Kirim Tes Cetak</button>
                 </section>
                 <div style="margin-top: 16px;">
-                    <div class="setting-copy"><strong>Template global</strong><span>Template yang sedang aktif di editor (beserta logo dan teks tes cetak di atas) menjadi template global untuk semua pengguna.</span></div>
+                    <div class="setting-copy"><strong>Template global</strong><span>Template yang sedang aktif di editor (beserta logo, teks tes cetak, dan gambar tes cetak di atas) menjadi template global untuk semua pengguna.</span></div>
                     <button class="primary-button" type="button" style="width: 100%; margin-top: 8px;" onclick="publikasikanGlobal()">Publikasikan ke Global</button>
                     <p class="text-xs text-gray-500 mt-1">Butuh token GitHub (PAT) repo irvan1406/print2 — diminta sekali dan hanya tersimpan di perangkat ini.</p>
                 </div>
@@ -1668,8 +1669,17 @@
     let tesCetakPref = readJsonStorage(TES_CETAK_KEY, { template: false, gambar: 'tidak', gambarDataUrl: '', teks: true });
     if (!tesCetakPref || typeof tesCetakPref !== 'object') tesCetakPref = { template: false, gambar: 'tidak', gambarDataUrl: '', teks: true };
 
-    function simpanTesCetakPref() {
+    function simpanTesCetakPref(dariGlobal) {
+        if (!dariGlobal) tesCetakPref._editLokal = Date.now();
         try { localStorage.setItem(TES_CETAK_KEY, JSON.stringify(tesCetakPref)); } catch (_) {}
+    }
+
+    function hapusGambarTes() {
+        tesCetakPref.gambar = 'tidak';
+        tesCetakPref.gambarDataUrl = '';
+        simpanTesCetakPref();
+        renderTesCetakUI();
+        showToast('Gambar tes dihapus.', 'success');
     }
 
     function susunTesCetak() {
@@ -1747,18 +1757,42 @@
         }
     }
 
+    function selesaikanGambarTes(dataUrl) {
+        tesCetakPref.gambarDataUrl = dataUrl;
+        tesCetakPref.gambar = 'unggah';
+        simpanTesCetakPref();
+        renderTesCetakUI();
+        showToast('Gambar tes dimuat.', 'success');
+    }
+
+    // Gambar besar diperkecil (maks lebar 576 titik = kertas 80mm) supaya ringan
+    // dan muat diterbitkan ke global bersama konfigurasi lainnya.
+    function muatGambarTes(dataUrl) {
+        const img = new Image();
+        img.onload = () => {
+            try {
+                if (img.width <= 576 && dataUrl.length <= 600000) { selesaikanGambarTes(dataUrl); return; }
+                const skala = Math.min(1, 576 / (img.width || 576));
+                const cv = document.createElement('canvas');
+                cv.width = Math.max(1, Math.round(img.width * skala));
+                cv.height = Math.max(1, Math.round(img.height * skala));
+                const ctx = cv.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, cv.width, cv.height);
+                ctx.drawImage(img, 0, 0, cv.width, cv.height);
+                selesaikanGambarTes(cv.toDataURL('image/jpeg', 0.85));
+            } catch (_) { selesaikanGambarTes(dataUrl); }
+        };
+        img.onerror = () => selesaikanGambarTes(dataUrl);
+        img.src = dataUrl;
+    }
+
     document.getElementById('in-test-file')?.addEventListener('change', function(e) {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         if (!file.type.startsWith('image/')) { showToast('File gambar harus berupa gambar.', 'warning'); return; }
         const reader = new FileReader();
-        reader.onload = () => {
-            tesCetakPref.gambarDataUrl = String(reader.result || '');
-            tesCetakPref.gambar = 'unggah';
-            simpanTesCetakPref();
-            renderTesCetakUI();
-            showToast('Gambar tes dimuat.', 'success');
-        };
+        reader.onload = () => muatGambarTes(String(reader.result || ''));
         reader.onerror = () => showToast('Gambar gagal dibaca.', 'warning');
         reader.readAsDataURL(file);
     });
@@ -2252,6 +2286,7 @@
             logo: receiptLogoDataUrl || '',
             logoSize: receiptLogoSizePercent,
             teksTes: testPrintText || '',
+            tesCetak: { template: !!tesCetakPref.template, gambar: tesCetakPref.gambar || 'tidak', gambarDataUrl: tesCetakPref.gambarDataUrl || '', teks: tesCetakPref.teks !== false },
             marginKiri: document.getElementById('global-space-left').value,
             marginKanan: document.getElementById('global-space-right').value
         };
@@ -2338,6 +2373,17 @@
                 receiptLogoDataUrl = (typeof obj.logo === 'string' && obj.logo.startsWith('data:image')) ? obj.logo : '';
                 setReceiptLogoSize(obj.logoSize || 75);
                 testPrintText = String(obj.teksTes || '');
+                if (obj.tesCetak && typeof obj.tesCetak === 'object') {
+                    tesCetakPref = {
+                        template: !!obj.tesCetak.template,
+                        gambar: (obj.tesCetak.gambar === 'logo' || obj.tesCetak.gambar === 'unggah') ? obj.tesCetak.gambar : 'tidak',
+                        gambarDataUrl: (typeof obj.tesCetak.gambarDataUrl === 'string' && obj.tesCetak.gambarDataUrl.startsWith('data:image') && obj.tesCetak.gambarDataUrl.length < 900000) ? obj.tesCetak.gambarDataUrl : '',
+                        teks: obj.tesCetak.teks !== false
+                    };
+                    if (tesCetakPref.gambar === 'unggah' && !tesCetakPref.gambarDataUrl) tesCetakPref.gambar = 'tidak';
+                    simpanTesCetakPref();
+                    renderTesCetakUI();
+                }
                 const adminTeks = document.getElementById('admin-test-text');
                 if (adminTeks) adminTeks.value = testPrintText;
                 if (obj.marginKiri !== undefined) document.getElementById('global-space-left').value = obj.marginKiri;
@@ -2562,6 +2608,22 @@
                 receiptLogoSizePercent = Math.max(20, Math.min(100, Number(cfg.logoSize) || 75));
             }
             if (typeof cfg.testText === 'string') testPrintText = cfg.testText;
+            // Susunan tes cetak dari admin (termasuk gambar tes) berlaku di semua perangkat.
+            // Hanya diterapkan bila versi globalnya baru; suntingan lokal admin yang belum
+            // diterbitkan tidak ditimpa.
+            if (cfg.tesCetak && typeof cfg.tesCetak === 'object' && cfg.updatedAt && tesCetakPref._sumberGlobal !== cfg.updatedAt) {
+                const gt = cfg.tesCetak;
+                const gd = (typeof gt.gambarDataUrl === 'string' && gt.gambarDataUrl.startsWith('data:image') && gt.gambarDataUrl.length < 900000) ? gt.gambarDataUrl : '';
+                tesCetakPref = {
+                    template: !!gt.template,
+                    gambar: gt.gambar === 'logo' ? 'logo' : (gd ? 'unggah' : 'tidak'),
+                    gambarDataUrl: gd,
+                    teks: gt.teks !== false,
+                    _sumberGlobal: cfg.updatedAt
+                };
+                simpanTesCetakPref(true);
+                renderTesCetakUI();
+            }
             if (cfg.statistik && typeof cfg.statistik.endpoint === 'string' && cfg.statistik.endpoint.trim()) {
                 statsCfg = { endpoint: cfg.statistik.endpoint.trim(), kunci: String(cfg.statistik.kunci || '') };
                 try { localStorage.setItem('vannota_stats_cfg', JSON.stringify(statsCfg)); } catch (_) {}
@@ -2580,6 +2642,19 @@
         const obj = kumpulkanTemplate(namaAktif);
         if (!obj) { showToast('Tidak ada template aktif untuk diterbitkan.', 'warning'); return; }
         const ta = document.getElementById('admin-test-text');
+        const tesCfg = { template: !!tesCetakPref.template, gambar: tesCetakPref.gambar || 'tidak', teks: tesCetakPref.teks !== false, gambarDataUrl: '' };
+        if (tesCfg.gambar === 'unggah') {
+            const gd = tesCetakPref.gambarDataUrl || '';
+            if (typeof gd === 'string' && gd.startsWith('data:image')) {
+                if (gd.length > 600000) {
+                    await appNotice('Gambar tes terlalu besar', 'Gambar tes cetak yang kamu unggah terlalu besar untuk diterbitkan ke global. Pakai gambar yang lebih kecil, atau pilih Tanpa gambar, lalu publikasikan lagi.');
+                    return;
+                }
+                tesCfg.gambarDataUrl = gd;
+            } else {
+                tesCfg.gambar = 'tidak';
+            }
+        }
         const cfg = {
             aplikasi: 'VanNota',
             jenis: 'konfigurasi-global',
@@ -2589,6 +2664,7 @@
             logo: receiptLogoDataUrl || '',
             logoSize: receiptLogoSizePercent,
             testText: ta ? ta.value : '',
+            tesCetak: tesCfg,
             statistik: {
                 endpoint: (document.getElementById('stats-endpoint')?.value || statsCfg.endpoint || '').trim(),
                 kunci: (document.getElementById('stats-key')?.value || statsCfg.kunci || '').trim()
@@ -2618,11 +2694,13 @@
                 showToast('Token GitHub ditolak. Publikasikan lagi dan masukkan token yang benar.', 'warning');
                 return;
             }
-            const body = { message: 'VanNota: perbarui konfigurasi global (template, logo, teks tes cetak)', content: btoa(unescape(encodeURIComponent(isiJson))), branch: 'main' };
+            const body = { message: 'VanNota: perbarui konfigurasi global (template, logo, teks & gambar tes cetak)', content: btoa(unescape(encodeURIComponent(isiJson))), branch: 'main' };
             if (sha) body.sha = sha;
             const put = await fetch(api, { method: 'PUT', headers, body: JSON.stringify(body) });
             if (!put.ok) throw new Error('PUT gagal');
             testPrintText = cfg.testText;
+            tesCetakPref._sumberGlobal = cfg.updatedAt;
+            simpanTesCetakPref(true);
             simpanCfgStatistikLokal();
             showToast('Konfigurasi global terbit! Semua pengguna menerima versi ini (mungkin perlu beberapa menit karena cache).', 'success');
         } catch (e) {
