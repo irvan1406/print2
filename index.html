@@ -207,7 +207,7 @@
             max-width: 1152px; margin: 0 auto; display: grid;
             grid-template-columns: minmax(0, 1fr) minmax(380px, 1fr); gap: 22px; align-items: start;
         }
-        #panel-spbu, #panel-wifi {
+        #panel-spbu, #panel-wifi, #panel-briva {
             width: auto !important; padding: 24px !important; color: var(--text); background: var(--surface) !important;
             border: 1px solid var(--border); border-radius: var(--radius-lg) !important; box-shadow: var(--shadow) !important;
         }
@@ -457,7 +457,7 @@
             .tab-shell { margin-bottom: 14px; }
             .tab-button { min-height: 43px; padding: 9px 8px; font-size: 12px; }
             #app-workspace { display: block; }
-            #panel-spbu, #panel-wifi { padding: 18px !important; border-radius: 19px !important; margin-bottom: 16px; }
+            #panel-spbu, #panel-wifi, #panel-briva { padding: 18px !important; border-radius: 19px !important; margin-bottom: 16px; }
             .panel-title { font-size: 20px; }
             .workflow-step { justify-content: center; padding: 8px 4px; }
             .workflow-step span:last-child { display: none; }
@@ -576,6 +576,17 @@
     </div>
 </section>
 
+
+<nav class="tab-shell no-print" aria-label="Pilih jenis struk">
+    <button onclick="switchTab('spbu')" id="btn-spbu" class="tab-button is-active" type="button" aria-selected="true">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path stroke-linecap="round" stroke-width="1.8" d="M9 8h6M9 12h6"/></svg>
+        Struk SPBU
+    </button>
+    <button onclick="switchTab('briva')" id="btn-briva" class="tab-button" type="button" aria-selected="false">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path stroke-linecap="round" stroke-width="1.8" d="M3 10h18M7 15h4"/></svg>
+        Struk BRIVA
+    </button>
+</nav>
 
 <main id="app-workspace">
 
@@ -712,6 +723,46 @@
         </form>
     </section>
 
+
+    <section id="panel-briva" class="w-full md:w-1/2 bg-white p-6 rounded-lg shadow-md no-print hidden">
+        <div class="panel-heading">
+            <div>
+                <p class="panel-eyebrow">Pembayaran angsuran</p>
+                <h2 class="panel-title">Struk BRIVA</h2>
+                <p class="panel-description">Isi data pembayaran BRIVA, lalu cetak tanda terimanya untuk nasabah.</p>
+            </div>
+            <span class="soft-badge">Thermal 58/80</span>
+        </div>
+
+        <form id="brivaForm" class="space-y-4 text-sm" onsubmit="return false;">
+            <div class="grid grid-cols-2 gap-4 border p-4 rounded bg-gray-50">
+                <h3 class="col-span-2 font-bold text-gray-700 border-b pb-1">Penerima / Petugas</h3>
+                <div class="col-span-2"><label class="block text-gray-600">Nama Usaha / Agen</label><input type="text" id="briva-usaha" value="" class="w-full border p-2 rounded" placeholder="Nama usahamu" oninput="simpanProfilBriva(); buatStrukBriva();"></div>
+                <div class="col-span-2"><label class="block text-gray-600">Alamat</label><input type="text" id="briva-alamat" value="" class="w-full border p-2 rounded" placeholder="Alamat usaha" oninput="simpanProfilBriva(); buatStrukBriva();"></div>
+                <div class="col-span-2"><label class="block text-gray-600">No. HP / WhatsApp</label><input type="text" id="briva-hp" value="" class="w-full border p-2 rounded" placeholder="08xxxxxxxxxx" oninput="simpanProfilBriva(); buatStrukBriva();"></div>
+                <p class="col-span-2 text-xs text-gray-500">Nama, alamat, dan HP ini menjadi kop strukmu dan tersimpan di perangkat ini. Logo mengikuti pilihan di kartu Logo Struk pada menu SPBU.</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 border p-4 rounded bg-gray-50">
+                <h3 class="col-span-2 font-bold text-gray-700 border-b pb-1">Data Pembayaran</h3>
+                <div class="col-span-2"><label class="block text-gray-600">Tanggal &amp; Jam</label><input type="text" id="briva-tgl" value="" class="w-full border p-2 rounded" oninput="buatStrukBriva()"></div>
+                <div class="col-span-2"><label class="block text-gray-600">No. Ref Transaksi</label><input type="text" id="briva-ref" value="" class="w-full border p-2 rounded" placeholder="Nomor referensi dari transaksi aslinya" oninput="buatStrukBriva()"></div>
+                <div class="col-span-2"><label class="block text-gray-600">Nomor BRIVA</label><input type="text" id="briva-nomor" value="" inputmode="numeric" class="w-full border p-2 rounded" oninput="buatStrukBriva()"></div>
+                <div class="col-span-2"><label class="block text-gray-600">Instansi</label><input type="text" id="briva-instansi" value="" class="w-full border p-2 rounded" oninput="buatStrukBriva()"></div>
+                <div class="col-span-2"><label class="block text-gray-600">Nama Nasabah / Kode</label><input type="text" id="briva-nama" value="" class="w-full border p-2 rounded" oninput="buatStrukBriva()"></div>
+                <div class="col-span-2"><label class="block text-gray-600">Keterangan</label><input type="text" id="briva-ket" value="" class="w-full border p-2 rounded" oninput="buatStrukBriva()"></div>
+                <div><label class="block text-gray-600">Jumlah Bayar (Rp)</label><input type="number" id="briva-jumlah" value="" inputmode="numeric" class="w-full border p-2 rounded" oninput="buatStrukBriva()"></div>
+                <div><label class="block text-gray-600">Biaya Admin (Rp)</label><input type="number" id="briva-admin" value="" inputmode="numeric" class="w-full border p-2 rounded" oninput="buatStrukBriva()"></div>
+                <div class="col-span-2"><label class="block text-gray-600">Status</label><input type="text" id="briva-status" value="" class="w-full border p-2 rounded" oninput="buatStrukBriva()"></div>
+                <div class="col-span-2 flex items-center justify-between border-t pt-2">
+                    <span class="font-bold text-gray-700">Total</span>
+                    <span id="briva-total-view" class="font-bold" style="font-size: 16px;">Rp 0</span>
+                </div>
+            </div>
+
+            <p class="text-xs text-gray-500">Struk ini tanda terima dari petugas dengan kop nama &amp; logo milikmu sendiri — bukan struk resmi bank. Tekan tombol Cetak sekarang untuk mencetaknya ke printer thermal.</p>
+        </form>
+    </section>
 
     <section id="preview-panel" class="w-full md:w-1/2 flex flex-col items-center pt-0 relative">
         
@@ -925,6 +976,9 @@
                     <div id="model-saved" class="receipt-container shadow-xl border model-view hidden">
                         </div>
                 </div>
+                <div id="view-briva-wrapper" class="hidden">
+                    <div id="model-briva" class="receipt-container shadow-xl border model-view hidden"></div>
+                </div>
             </div>
 
 
@@ -1033,6 +1087,15 @@
                     <div class="setting-copy"><strong>Template global</strong><span>Template yang sedang aktif di editor (beserta logo, teks tes cetak, dan gambar tes cetak di atas) menjadi template global untuk semua pengguna.</span></div>
                     <button class="primary-button" type="button" style="width: 100%; margin-top: 8px;" onclick="publikasikanGlobal()">Publikasikan ke Global</button>
                     <p class="text-xs text-gray-500 mt-1">Butuh token GitHub (PAT) repo irvan1406/print2 — diminta sekali dan hanya tersimpan di perangkat ini.</p>
+                </div>
+                <div style="margin-top: 16px;">
+                    <div class="setting-copy"><strong>Struk BRIVA (global)</strong><span>Kop &amp; isian bawaan menu Struk BRIVA untuk semua pengguna — dipakai bila pengguna belum mengatur kopnya sendiri. Ikut tersimpan saat menekan Publikasikan ke Global.</span></div>
+                    <input type="text" id="admin-briva-usaha" placeholder="Nama usaha / agen" style="width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px;">
+                    <input type="text" id="admin-briva-alamat" placeholder="Alamat" style="width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px;">
+                    <input type="text" id="admin-briva-hp" placeholder="No. HP / WhatsApp" style="width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px;">
+                    <input type="text" id="admin-briva-instansi" placeholder="Instansi (mis. PT. PNM (Permodalan Nasional Madani))" style="width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px;">
+                    <input type="text" id="admin-briva-keterangan" placeholder="Keterangan (mis. VA Angsuran)" style="width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px;">
+                    <input type="text" id="admin-briva-penutup" placeholder="Teks penutup struk" style="width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px;">
                 </div>
                 <div style="margin-top: 16px;">
                     <div class="setting-copy"><strong>Statistik penggunaan (bot Telegram)</strong><span>Alamat endpoint bot statistik dan kunci aplikasinya. Isi, lalu Publikasikan ke Global agar semua pengguna terhubung ke bot yang sama. Laporan yang masuk ke Telegram admin: buka aplikasi (online), mencetak, keluar + lama pemakaian — lengkap dengan jamnya.</span></div>
@@ -1798,12 +1861,31 @@
     });
 
     function switchTab(tab) {
-        // Tab Wi-Fi QR sudah dihapus — aplikasi kini satu fungsi: struk SPBU.
-        currentTab = 'spbu';
-        document.getElementById('panel-spbu').classList.toggle('hidden', false);
-        document.getElementById('adv-toolbar').classList.toggle('hidden', false);
+        currentTab = (tab === 'briva') ? 'briva' : 'spbu';
+        const isBriva = currentTab === 'briva';
+        document.getElementById('panel-spbu').classList.toggle('hidden', isBriva);
+        const panelBriva = document.getElementById('panel-briva');
+        if (panelBriva) panelBriva.classList.toggle('hidden', !isBriva);
+        document.getElementById('adv-toolbar').classList.toggle('hidden', isBriva);
         document.getElementById('view-spbu-wrapper').parentElement.classList.toggle('hidden', false);
+        document.getElementById('view-spbu-wrapper').classList.toggle('hidden', isBriva);
+        const viewBriva = document.getElementById('view-briva-wrapper');
+        if (viewBriva) viewBriva.classList.toggle('hidden', !isBriva);
+        document.querySelectorAll('.model-view').forEach(el => el.classList.add('hidden'));
+        if (isBriva) {
+            const modelBriva = document.getElementById('model-briva');
+            if (modelBriva) modelBriva.classList.remove('hidden');
+            buatStrukBriva();
+        } else {
+            const sel = document.getElementById('in-desain');
+            if (sel) sel.dispatchEvent(new Event('change'));
+        }
+        const btnSpbu = document.getElementById('btn-spbu');
+        const btnBriva = document.getElementById('btn-briva');
+        if (btnSpbu) { btnSpbu.classList.toggle('is-active', !isBriva); btnSpbu.setAttribute('aria-selected', String(!isBriva)); }
+        if (btnBriva) { btnBriva.classList.toggle('is-active', isBriva); btnBriva.setAttribute('aria-selected', String(isBriva)); }
         document.querySelector('#print-fab span').textContent = 'Cetak sekarang';
+        renderReceiptLogo();
     }
 
     function escapeWifiValue(value) {
@@ -2628,6 +2710,18 @@
                 statsCfg = { endpoint: cfg.statistik.endpoint.trim(), kunci: String(cfg.statistik.kunci || '') };
                 try { localStorage.setItem('vannota_stats_cfg', JSON.stringify(statsCfg)); } catch (_) {}
             }
+            if (cfg.briva && typeof cfg.briva === 'object') {
+                window.__globalBriva = {
+                    namaUsaha: String(cfg.briva.namaUsaha || '').slice(0, 60),
+                    alamat: String(cfg.briva.alamat || '').slice(0, 120),
+                    hp: String(cfg.briva.hp || '').slice(0, 30),
+                    instansi: String(cfg.briva.instansi || '').slice(0, 80),
+                    keterangan: String(cfg.briva.keterangan || '').slice(0, 60),
+                    penutup: String(cfg.briva.penutup || '').slice(0, 160)
+                };
+                isiFormAdminBriva();
+                terapkanDefaultBriva();
+            }
             terapkanLogoUser();
             updateTemplatePickerLabel();
         } catch (_) {}
@@ -2665,6 +2759,7 @@
             logoSize: receiptLogoSizePercent,
             testText: ta ? ta.value : '',
             tesCetak: tesCfg,
+            briva: kumpulkanBrivaAdmin(),
             statistik: {
                 endpoint: (document.getElementById('stats-endpoint')?.value || statsCfg.endpoint || '').trim(),
                 kunci: (document.getElementById('stats-key')?.value || statsCfg.kunci || '').trim()
@@ -4022,6 +4117,154 @@
     window.addEventListener('online', () => {
         if (currentTab === 'wifi') requestWifiInfo(true);
     });
+</script>
+<script>
+    // ==============================================================
+    // MENU STRUK BRIVA — tanda terima pembayaran BRIVA milik petugas
+    // Kop memakai nama & logo milik pengguna sendiri (bukan struk bank).
+    // ==============================================================
+    const BRIVA_PROFIL_KEY = 'vannota_briva_profil';
+    let brivaProfil = readJsonStorage(BRIVA_PROFIL_KEY, {});
+    if (!brivaProfil || typeof brivaProfil !== 'object') brivaProfil = {};
+
+    function brivaSumberDefault() {
+        const g = (window.__globalBriva && typeof window.__globalBriva === 'object') ? window.__globalBriva : {};
+        return {
+            namaUsaha: brivaProfil.namaUsaha || g.namaUsaha || '',
+            alamat: brivaProfil.alamat || g.alamat || '',
+            hp: brivaProfil.hp || g.hp || '',
+            instansi: g.instansi || 'PT. PNM (Permodalan Nasional Madani)',
+            keterangan: g.keterangan || 'VA Angsuran',
+            penutup: g.penutup || 'Simpan struk ini sebagai tanda terima pembayaran dari petugas.'
+        };
+    }
+
+    function formatRupiahBriva(n) {
+        const v = Math.round(Number(n) || 0);
+        return 'Rp ' + v.toLocaleString('id-ID');
+    }
+
+    function tanggalBrivaSekarang() {
+        const d = new Date();
+        const p = (x) => String(x).padStart(2, '0');
+        return p(d.getDate()) + '-' + p(d.getMonth() + 1) + '-' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+    }
+
+    function simpanProfilBriva() {
+        brivaProfil = {
+            namaUsaha: document.getElementById('briva-usaha')?.value || '',
+            alamat: document.getElementById('briva-alamat')?.value || '',
+            hp: document.getElementById('briva-hp')?.value || ''
+        };
+        try { localStorage.setItem(BRIVA_PROFIL_KEY, JSON.stringify(brivaProfil)); } catch (_) {}
+    }
+
+    function terapkanDefaultBriva() {
+        const d = brivaSumberDefault();
+        const set = (id, val) => { const el = document.getElementById(id); if (el && !el.value) el.value = val || ''; };
+        set('briva-usaha', d.namaUsaha);
+        set('briva-alamat', d.alamat);
+        set('briva-hp', d.hp);
+        set('briva-instansi', d.instansi);
+        set('briva-ket', d.keterangan);
+        buatStrukBriva();
+    }
+
+    function isiFormAdminBriva() {
+        const g = window.__globalBriva || {};
+        const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+        set('admin-briva-usaha', g.namaUsaha);
+        set('admin-briva-alamat', g.alamat);
+        set('admin-briva-hp', g.hp);
+        set('admin-briva-instansi', g.instansi);
+        set('admin-briva-keterangan', g.keterangan);
+        set('admin-briva-penutup', g.penutup);
+    }
+
+    function kumpulkanBrivaAdmin() {
+        const ambil = (id) => (document.getElementById(id)?.value || '').trim();
+        const g = window.__globalBriva || {};
+        return {
+            namaUsaha: ambil('admin-briva-usaha') || g.namaUsaha || '',
+            alamat: ambil('admin-briva-alamat') || g.alamat || '',
+            hp: ambil('admin-briva-hp') || g.hp || '',
+            instansi: ambil('admin-briva-instansi') || g.instansi || '',
+            keterangan: ambil('admin-briva-keterangan') || g.keterangan || '',
+            penutup: ambil('admin-briva-penutup') || g.penutup || ''
+        };
+    }
+
+    function barisBriva(model, kelas, teks, sx, sy) {
+        const div = document.createElement('div');
+        div.className = kelas;
+        div.dataset.sx = String(sx || 1);
+        div.dataset.sy = String(sy || 1);
+        if ((sy || 1) == 2) { div.style.transform = 'scaleX(' + (sx || 1) + ') scaleY(2)'; div.style.marginBottom = '6px'; }
+        div.textContent = teks;
+        model.appendChild(div);
+        return div;
+    }
+
+    function barisDuaKolomBriva(model, kiri, kanan, tebal) {
+        const div = document.createElement('div');
+        div.className = 'flex-between' + (tebal ? ' fw-bold' : '');
+        div.dataset.sx = '1'; div.dataset.sy = '1';
+        const a = document.createElement('div'); a.textContent = kiri;
+        const b = document.createElement('div'); b.textContent = kanan;
+        div.appendChild(a); div.appendChild(b);
+        model.appendChild(div);
+        return div;
+    }
+
+    function buatStrukBriva() {
+        const model = document.getElementById('model-briva');
+        if (!model) return;
+        const ambil = (id) => (document.getElementById(id)?.value || '').trim();
+        const d = brivaSumberDefault();
+        const namaUsaha = ambil('briva-usaha') || d.namaUsaha || '-';
+        const alamat = ambil('briva-alamat') || d.alamat;
+        const hp = ambil('briva-hp') || d.hp;
+        const jumlah = parseFloat(ambil('briva-jumlah')) || 0;
+        const admin = parseFloat(ambil('briva-admin')) || 0;
+        const total = jumlah + admin;
+        const totalView = document.getElementById('briva-total-view');
+        if (totalView) totalView.textContent = formatRupiahBriva(total);
+        model.innerHTML = '';
+        barisBriva(model, 'center fw-bold', String(namaUsaha).toUpperCase(), 1, 2);
+        barisBriva(model, 'center fw-bold', 'BUKTI PEMBAYARAN ANGSURAN');
+        if (alamat) barisBriva(model, 'center', alamat);
+        if (hp) barisBriva(model, 'center', 'Telp/WA: ' + hp);
+        barisBriva(model, 'spacer', '');
+        barisBriva(model, 'left', ambil('briva-tgl') || tanggalBrivaSekarang());
+        barisBriva(model, 'left', 'No Ref : ' + (ambil('briva-ref') || '-'));
+        barisBriva(model, 'dashed-line', '');
+        barisBriva(model, 'left', 'Transaksi : Pembayaran BRIVA');
+        barisBriva(model, 'left', 'Nomor BRIVA : ' + (ambil('briva-nomor') || '-'));
+        barisBriva(model, 'left', 'Instansi : ' + (ambil('briva-instansi') || d.instansi));
+        barisBriva(model, 'left', 'Nama : ' + (ambil('briva-nama') || '-'));
+        barisBriva(model, 'left', 'Keterangan : ' + (ambil('briva-ket') || d.keterangan));
+        barisBriva(model, 'dashed-line', '');
+        barisDuaKolomBriva(model, 'Jumlah Bayar', formatRupiahBriva(jumlah), false);
+        barisDuaKolomBriva(model, 'Biaya Admin', formatRupiahBriva(admin), false);
+        barisDuaKolomBriva(model, 'TOTAL', formatRupiahBriva(total), true);
+        barisBriva(model, 'left', 'Status : ' + (ambil('briva-status') || 'Sukses'));
+        barisBriva(model, 'spacer', '');
+        if (hp) { barisBriva(model, 'center', 'Informasi lebih lanjut,'); barisBriva(model, 'center', 'hubungi ' + hp); }
+        barisBriva(model, 'center fw-bold', 'Terima kasih');
+        barisBriva(model, 'spacer', '');
+        barisBriva(model, 'center', d.penutup);
+        if (currentTab === 'briva' && typeof renderReceiptLogo === 'function') renderReceiptLogo();
+    }
+
+    function initBriva() {
+        const tgl = document.getElementById('briva-tgl');
+        if (tgl && !tgl.value) tgl.value = tanggalBrivaSekarang();
+        const status = document.getElementById('briva-status');
+        if (status && !status.value) status.value = 'Sukses';
+        terapkanDefaultBriva();
+        buatStrukBriva();
+    }
+    window.addEventListener('DOMContentLoaded', initBriva);
 </script>
 </body>
 </html>
