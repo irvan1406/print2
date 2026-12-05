@@ -70,6 +70,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -121,6 +122,8 @@ public class MainActivity extends Activity {
     private AlertDialog notificationGateDialog;
     private AlertDialog notificationAccessDialog;
     private boolean isRestarting = false;
+    private String fotoBagikanBase64;
+    private boolean halamanWebSiap;
 
     private final BroadcastReceiver bluetoothReceiver = new BroadcastReceiver() {
         @Override
@@ -248,7 +251,11 @@ public class MainActivity extends Activity {
 
                 @Override
                 public void onPageFinished(WebView view, String url) {
-                    if (url.startsWith("https://")) showingOffline = false;
+                    if (url.startsWith("https://")) {
+                        showingOffline = false;
+                        halamanWebSiap = true;
+                        kirimFotoBagikanKeWeb();
+                    }
                     if (printerBridge != null) {
                         printerBridge.dispatchStatus();
                         printerBridge.dispatchWifiInfo();
@@ -269,6 +276,7 @@ public class MainActivity extends Activity {
             createNotificationChannel();
             
             startAppIfAllowed();
+            tanganiIntentBagikan(getIntent());
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -670,6 +678,45 @@ public class MainActivity extends Activity {
         } catch (SecurityException ignored) {
             return new WifiSnapshot("", "WPA");
         }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        tanganiIntentBagikan(intent);
+    }
+
+    private void tanganiIntentBagikan(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+        String type = intent.getType();
+        if (type == null || !type.startsWith("image/")) return;
+        Object extra = null;
+        try { extra = intent.getParcelableExtra(Intent.EXTRA_STREAM); } catch (Exception ignored) {}
+        if (!(extra instanceof Uri)) return;
+        final Uri uri = (Uri) extra;
+        ioExecutor.execute(() -> {
+            try {
+                InputStream in = getContentResolver().openInputStream(uri);
+                if (in == null) return;
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+                in.close();
+                fotoBagikanBase64 = Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
+                mainHandler.post(this::kirimFotoBagikanKeWeb);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
+    }
+
+    private void kirimFotoBagikanKeWeb() {
+        if (!halamanWebSiap || fotoBagikanBase64 == null || webView == null) return;
+        String data = fotoBagikanBase64;
+        fotoBagikanBase64 = null;
+        evaluateJavascript("window.__terimaFotoBagikan&&window.__terimaFotoBagikan(" + JSONObject.quote(data) + ");");
     }
 
     private void evaluateJavascript(String script) {

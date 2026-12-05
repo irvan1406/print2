@@ -4337,8 +4337,7 @@
         return hasil;
     }
 
-    async function imporFotoBrimo(input) {
-        const file = input?.files?.[0];
+    async function prosesFotoBrimo(file) {
         if (!file) return;
         const status = document.getElementById('briva-ocr-status');
         const tampil = (pesan) => { if (status) { status.textContent = pesan; status.classList.remove('hidden'); status.style.display = 'block'; } };
@@ -4368,10 +4367,29 @@
         } catch (e) {
             tampil('Gagal membaca foto. Coba lagi.');
             await appNotice('Impor gagal', 'Foto tidak bisa dibaca. Pastikan gambarnya jelas, lalu coba lagi.');
-        } finally {
-            input.value = '';
         }
     }
+
+    async function imporFotoBrimo(input) {
+        const file = input?.files?.[0];
+        if (!file) return;
+        await prosesFotoBrimo(file);
+        input.value = '';
+    }
+
+    // Foto yang dibagikan dari aplikasi lain (mis. BRImo -> Bagikan -> VanNota)
+    window.__terimaFotoBagikan = async function (base64) {
+        try {
+            switchTab('briva');
+            const bin = atob(String(base64 || ''));
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const file = new File([new Blob([bytes], { type: 'image/png' })], 'bagikan-brimo.png', { type: 'image/png' });
+            await prosesFotoBrimo(file);
+        } catch (e) {
+            showToast('Foto yang dibagikan tidak bisa diproses.', 'warning');
+        }
+    };
 
     function terapkanDefaultBriva() {
         const d = brivaSumberDefault();
