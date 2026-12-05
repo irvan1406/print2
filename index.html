@@ -3450,7 +3450,11 @@
     }
 
     function kumpulkanDataCetak() {
-        let activeModelElement = document.querySelector('.model-view:not(.hidden)');
+        // Di tab BRIVA selalu ambil model BRIVA — jangan bergantung pada model mana
+        // yang sedang terlihat (model SPBU lebih dulu di DOM dan bisa terpilih).
+        let activeModelElement = (typeof currentTab !== 'undefined' && currentTab === 'briva')
+            ? document.getElementById('model-briva')
+            : document.querySelector('.model-view:not(.hidden)');
         if (!activeModelElement) return null;
 
         let printData = [];
@@ -4151,7 +4155,7 @@
         renderRiwayat();
         cekPembaruanAplikasi();
         if (window.__globalTemplate) document.getElementById('in-desain').value = 'global';
-        document.getElementById('in-desain').dispatchEvent(new Event('change'));
+        if (currentTab !== 'briva') document.getElementById('in-desain').dispatchEvent(new Event('change'));
         terapkanLogoUser();
         renderTesCetakUI();
         document.getElementById('in-tgl').value = isoHariIni();
