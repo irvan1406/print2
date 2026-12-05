@@ -1113,10 +1113,11 @@
                 <div style="margin-top: 16px;">
                     <div class="setting-copy"><strong>Template global</strong><span>Template yang sedang aktif di editor (beserta logo, teks tes cetak, dan gambar tes cetak di atas) menjadi template global untuk semua pengguna.</span></div>
                     <button class="primary-button" type="button" style="width: 100%; margin-top: 8px;" onclick="publikasikanGlobal()">Publikasikan ke Global</button>
-                    <p class="text-xs text-gray-500 mt-1">Butuh token GitHub (PAT) repo irvan1406/print2 — diminta sekali dan hanya tersimpan di perangkat ini.</p>
+                    <p class="text-xs text-gray-500 mt-1">Tersimpan ke Supabase dan langsung berlaku untuk semua pengguna — tanpa token. GitHub hanya dipakai bila Supabase tidak terjangkau.</p>
                 </div>
-                <div style="margin-top: 16px;">
-                    <div class="setting-copy"><strong>Struk BRIVA (global)</strong><span>Kop &amp; isian bawaan menu Struk BRIVA untuk semua pengguna — dipakai bila pengguna belum mengatur kopnya sendiri. Ikut tersimpan saat menekan Publikasikan ke Global.</span></div>
+                <details id="slide-pengaturan-briva" style="margin-top: 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); padding: 12px;">
+                    <summary style="cursor: pointer; font-weight: 700; font-size: 14px;">Pengaturan BRIVA (Global)</summary>
+                    <div class="setting-copy" style="margin-top: 8px;"><span>Kop &amp; isian bawaan menu Struk BRIVA untuk semua pengguna — dipakai bila pengguna belum mengatur kopnya sendiri. Ikut tersimpan saat menekan Publikasikan ke Global (ke Supabase, tanpa token).</span></div>
                     <input type="text" id="admin-briva-usaha" placeholder="Nama usaha / agen" style="width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px;">
                     <input type="text" id="admin-briva-alamat" placeholder="Alamat" style="width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px;">
                     <input type="text" id="admin-briva-hp" placeholder="No. HP / WhatsApp" style="width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px;">
@@ -1125,7 +1126,7 @@
                     <input type="text" id="admin-briva-instansi" placeholder="Instansi (mis. PT. PNM (Permodalan Nasional Madani))" style="width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px;">
                     <input type="text" id="admin-briva-keterangan" placeholder="Keterangan (mis. VA Angsuran)" style="width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px;">
                     <input type="text" id="admin-briva-penutup" placeholder="Teks penutup struk" style="width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px;">
-                </div>
+                </details>
                 <div style="margin-top: 16px;">
                     <div class="setting-copy"><strong>Statistik penggunaan (bot Telegram)</strong><span>Alamat endpoint bot statistik dan kunci aplikasinya. Isi, lalu Publikasikan ke Global agar semua pengguna terhubung ke bot yang sama. Laporan yang masuk ke Telegram admin: buka aplikasi (online), mencetak, keluar + lama pemakaian — lengkap dengan jamnya.</span></div>
                     <input type="url" id="stats-endpoint" placeholder="https://domain-kamu/event" oninput="simpanCfgStatistikLokal()" style="width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px;">
@@ -2690,12 +2691,36 @@
         showToast('Mode admin dimatikan.', 'info');
     }
 
+    // Konfigurasi global via Supabase (tabel vannota_global) — tanpa token GitHub.
+    const SB_URL = 'https://kzcibfqzhdidlndxcfjo.supabase.co';
+    const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt6Y2liZnF6aGRpZGxuZHhjZmpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NzQ2NDUsImV4cCI6MjExMTE1MDY0NX0.QLupI9jY6h2B76lPrtncRN83A9STbF8BY5nB1HP5csQ';
+
     async function muatKonfigurasiGlobal() {
+        // Sumber utama: Supabase (tabel vannota_global id=1) — langsung & tanpa token.
+        try {
+            const r = await fetch(SB_URL + '/rest/v1/vannota_global?id=eq.1&select=config,logo', { headers: { 'apikey': SB_ANON, 'Authorization': 'Bearer ' + SB_ANON }, cache: 'no-store' });
+            if (r.ok) {
+                const rows = await r.json();
+                const row = Array.isArray(rows) ? rows[0] : null;
+                if (row && ((row.config && typeof row.config === 'object' && Object.keys(row.config).length) || row.logo)) {
+                    const cfg = Object.assign({}, row.config || {});
+                    if (typeof row.logo === 'string' && row.logo) cfg.logo = row.logo;
+                    terapkanCfgGlobal(cfg);
+                    return;
+                }
+            }
+        } catch (_) {}
+        // Cadangan: berkas global.json di repo.
         try {
             const res = await fetch('global.json?t=' + Date.now(), { cache: 'no-store' });
             if (!res.ok) return;
             const cfg = await res.json();
             if (!cfg || typeof cfg !== 'object') return;
+            terapkanCfgGlobal(cfg);
+        } catch (_) {}
+    }
+
+    function terapkanCfgGlobal(cfg) {
             const logoGlobal = (typeof cfg.logo === 'string' && cfg.logo.startsWith('data:image')) ? cfg.logo : '';
             if (cfg.template && typeof cfg.template.html === 'string' && cfg.template.html.trim()) {
                 window.__globalTemplate = {
@@ -2744,6 +2769,8 @@
                     namaUsaha: String(cfg.briva.namaUsaha || '').slice(0, 60),
                     alamat: String(cfg.briva.alamat || '').slice(0, 120),
                     hp: String(cfg.briva.hp || '').slice(0, 30),
+                    idMerchant: String(cfg.briva.idMerchant || '').slice(0, 40),
+                    idOutlet: String(cfg.briva.idOutlet || '').slice(0, 40),
                     instansi: String(cfg.briva.instansi || '').slice(0, 80),
                     keterangan: String(cfg.briva.keterangan || '').slice(0, 60),
                     penutup: String(cfg.briva.penutup || '').slice(0, 160)
@@ -2753,7 +2780,6 @@
             }
             terapkanLogoUser();
             updateTemplatePickerLabel();
-        } catch (_) {}
     }
 
     async function publikasikanGlobal() {
@@ -2799,6 +2825,23 @@
             await appNotice('Terlalu besar', 'Ukuran konfigurasi (kemungkinan logo) terlalu besar untuk diterbitkan. Kecilkan ukuran berkas logo dulu, lalu coba lagi.');
             return;
         }
+        // Terbitkan ke Supabase dulu (tanpa token GitHub).
+        try {
+            showToast('Menerbitkan ke Supabase\u2026', 'info');
+            const cfgSb = Object.assign({}, cfg);
+            const logoSb = cfgSb.logo || null;
+            delete cfgSb.logo;
+            const rSb = await fetch(SB_URL + '/rest/v1/vannota_global?id=eq.1', { method: 'PATCH', headers: { 'apikey': SB_ANON, 'Authorization': 'Bearer ' + SB_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ config: cfgSb, logo: logoSb, updated_at: new Date().toISOString() }) });
+            if (rSb.ok) {
+                testPrintText = cfg.testText;
+                tesCetakPref._sumberGlobal = cfg.updatedAt;
+                simpanTesCetakPref(true);
+                simpanCfgStatistikLokal();
+                showToast('Konfigurasi global terbit ke Supabase! Semua pengguna langsung menerima versi ini.', 'success');
+                return;
+            }
+        } catch (_) {}
+        // Cadangan: GitHub (cara lama, butuh token).
         let pat = localStorage.getItem('vannota_admin_pat') || '';
         if (!pat) {
             pat = await mintaTokenGitHub();
@@ -3489,6 +3532,16 @@
     async function handleCetakPrint() {
         clearEditorSelection();
 
+        if (currentTab === 'briva') {
+            const kurang = [];
+            if (!(document.getElementById('briva-nomor')?.value || '').trim()) kurang.push('Nomor BRIVA');
+            if (!(document.getElementById('briva-nama')?.value || '').trim()) kurang.push('Nama');
+            if (!((parseFloat(document.getElementById('briva-jumlah')?.value) || 0) > 0)) kurang.push('Jumlah Bayar');
+            if (kurang.length) {
+                await appNotice('Struk belum lengkap', 'Isian berikut masih kosong: ' + kurang.join(', ') + '. Lengkapi dulu supaya struk tidak tercetak kosong.');
+                return;
+            }
+        }
         if(currentTab === 'wifi') {
             const ssid = document.getElementById('wifi-ssid').value.trim();
             const pass = document.getElementById('wifi-pass').value;
@@ -4157,12 +4210,19 @@
     let brivaProfil = readJsonStorage(BRIVA_PROFIL_KEY, {});
     if (!brivaProfil || typeof brivaProfil !== 'object') brivaProfil = {};
 
+    function cadanganProfilBriva() {
+        if (brivaProfil.namaUsaha || brivaProfil.alamat || brivaProfil.hp) return {};
+        try { const r = muatRiwayatProfilBriva(); if (Array.isArray(r) && r.length) return r[0]; } catch (_) {}
+        return {};
+    }
+
     function brivaSumberDefault() {
         const g = (window.__globalBriva && typeof window.__globalBriva === 'object') ? window.__globalBriva : {};
+        const cad = cadanganProfilBriva();
         return {
-            namaUsaha: brivaProfil.namaUsaha || g.namaUsaha || '',
-            alamat: brivaProfil.alamat || g.alamat || '',
-            hp: brivaProfil.hp || g.hp || '',
+            namaUsaha: brivaProfil.namaUsaha || cad.namaUsaha || g.namaUsaha || '',
+            alamat: brivaProfil.alamat || cad.alamat || g.alamat || '',
+            hp: brivaProfil.hp || cad.hp || g.hp || '',
             idMerchant: brivaProfil.idMerchant || g.idMerchant || '',
             idOutlet: brivaProfil.idOutlet || g.idOutlet || '',
             instansi: g.instansi || 'PT. PNM (Permodalan Nasional Madani)',
@@ -4183,13 +4243,17 @@
     }
 
     function simpanProfilBriva() {
+        // Gabung dengan profil tersimpan: kolom yang sedang kosong di formulir
+        // tidak menimpa isian lama (mencegah kop struk terhapus tak sengaja).
+        const lama = readJsonStorage(BRIVA_PROFIL_KEY, {});
+        const ambilF = (id) => (document.getElementById(id)?.value || '').trim();
         brivaProfil = {
-            namaUsaha: document.getElementById('briva-usaha')?.value || '',
-            alamat: document.getElementById('briva-alamat')?.value || '',
-            hp: document.getElementById('briva-hp')?.value || '',
-            idMerchant: document.getElementById('briva-id-merchant')?.value || '',
-            idOutlet: document.getElementById('briva-id-outlet')?.value || '',
-            adminNormal: document.getElementById('briva-admin-normal')?.value || ''
+            namaUsaha: ambilF('briva-usaha') || lama.namaUsaha || '',
+            alamat: ambilF('briva-alamat') || lama.alamat || '',
+            hp: ambilF('briva-hp') || lama.hp || '',
+            idMerchant: ambilF('briva-id-merchant') || lama.idMerchant || '',
+            idOutlet: ambilF('briva-id-outlet') || lama.idOutlet || '',
+            adminNormal: ambilF('briva-admin-normal') || lama.adminNormal || ''
         };
         try { localStorage.setItem(BRIVA_PROFIL_KEY, JSON.stringify(brivaProfil)); } catch (_) {}
         clearTimeout(window._brivaHistTimer);
@@ -4297,13 +4361,17 @@
         const teks = String(teksMentah || '');
         const atas = teks.toUpperCase();
         const hasil = {};
-        const BULAN = { JAN: '01', FEB: '02', MAR: '03', APR: '04', MEI: '05', JUN: '06', JUL: '07', AGU: '08', SEP: '09', OKT: '10', NOV: '11', DES: '12' };
-        const mTgl = atas.match(/(\d{1,2})\s+(JAN|FEB|MAR|APR|MEI|JUN|JUL|AGU|SEP|OKT|NOV|DES)\s+(\d{4})/);
-        const mJam = teks.match(/(\d{2})[.:](\d{2})[.:](\d{2})/);
+        const BULAN = { JANUARI: '01', JAN: '01', FEBRUARI: '02', FEB: '02', MARET: '03', MAR: '03', APRIL: '04', APR: '04', MEI: '05', JUNI: '06', JUN: '06', JULI: '07', JUL: '07', AGUSTUS: '08', AGU: '08', SEPTEMBER: '09', SEP: '09', OKTOBER: '10', OKT: '10', NOVEMBER: '11', NOV: '11', DESEMBER: '12', DES: '12' };
+        const mTgl = atas.match(/(\d{1,2})\s+(JANUARI|FEBRUARI|MARET|APRIL|MEI|JUNI|JULI|AGUSTUS|SEPTEMBER|OKTOBER|NOVEMBER|DESEMBER|JAN|FEB|MAR|APR|JUN|JUL|AGU|SEP|OKT|NOV|DES)\s+(\d{4})/);
+        const mJam = teks.match(/(\d{2})[.:](\d{2})(?:[.:](\d{2}))?/);
         if (mTgl) {
             let tgl = mTgl[1].padStart(2, '0') + '-' + BULAN[mTgl[2]] + '-' + mTgl[3];
-            if (mJam) tgl += ' ' + mJam[1] + ':' + mJam[2] + ':' + mJam[3];
+            if (mJam) tgl += ' ' + mJam[1] + ':' + mJam[2] + ':' + (mJam[3] || '00');
             hasil.tgl = tgl;
+        }
+        if (!hasil.tgl) {
+            const mNum = teks.match(/(\d{2})-(\d{2})-(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/);
+            if (mNum) hasil.tgl = mNum[1] + '-' + mNum[2] + '-' + mNum[3] + (mNum[4] ? ' ' + mNum[4] + ':' + mNum[5] + ':' + (mNum[6] || '00') : '');
         }
         const mRef = atas.match(/NO\.?\s*REF[^0-9]*(\d{8,})/);
         if (mRef) hasil.ref = mRef[1];
@@ -4323,7 +4391,7 @@
         const mNom = atas.match(/NOMINAL[^0-9]*(\d[\d.]*)/);
         if (mNom) { const v = parseRupiahOcr(mNom[1]); if (!isNaN(v)) hasil.jumlah = v; }
         if (hasil.jumlah === undefined) {
-            const mTot = atas.match(/TOTAL\s*BAYAR[^0-9]*(\d[\d.]*)/);
+            const mTot = atas.match(/TOTAL\s*(?:BAYAR|TRANSAKSI|PEMBAYARAN)[^0-9]*(\d[\d.]*)/);
             const mAdm = atas.match(/BIAYA\s*ADMIN[^0-9]*(\d[\d.]*)/);
             if (mTot) {
                 let v = parseRupiahOcr(mTot[1]);
@@ -4455,6 +4523,36 @@
         return div;
     }
 
+    const LEBAR_STRUK_BRIVA = 32;
+    function bungkusKataBriva(teks, lebar) {
+        const kata = String(teks || '').split(/\s+/).filter(Boolean);
+        const hasil = [];
+        let cur = '';
+        for (const k of kata) {
+            const gabung = cur ? cur + ' ' + k : k;
+            if (gabung.length <= lebar) { cur = gabung; }
+            else { if (cur) hasil.push(cur); cur = k; }
+        }
+        if (cur) hasil.push(cur);
+        return hasil;
+    }
+    function barisKvBriva(model, label, nilai) {
+        const penuh = kvBriva(label, nilai);
+        if (penuh.length <= LEBAR_STRUK_BRIVA) { barisBriva(model, 'left', penuh); return; }
+        const kepala = String(label).padEnd(12) + ': ';
+        const kata = String(nilai || '').split(/\s+/).filter(Boolean);
+        let cur = kepala;
+        for (const k of kata) {
+            const gabung = (cur === kepala || cur.trim() === '') ? cur + k : cur + ' ' + k;
+            if (gabung.length <= LEBAR_STRUK_BRIVA) { cur = gabung; }
+            else { barisBriva(model, 'left', cur.replace(/\s+$/, '')); cur = ' '.repeat(14) + k; }
+        }
+        barisBriva(model, 'left', cur.replace(/\s+$/, ''));
+    }
+    function bungkusTengahBriva(model, teks) {
+        bungkusKataBriva(teks, LEBAR_STRUK_BRIVA).forEach(l => barisBriva(model, 'center', l));
+    }
+
     function buatStrukBriva() {
         const model = document.getElementById('model-briva');
         if (!model) return;
@@ -4469,32 +4567,31 @@
         const totalView = document.getElementById('briva-total-view');
         if (totalView) totalView.textContent = formatRupiahBriva(total);
         model.innerHTML = '';
-        barisBriva(model, 'center fw-bold', String(namaUsaha).toUpperCase(), 1, 2);
         barisBriva(model, 'center fw-bold', 'BUKTI PEMBAYARAN ANGSURAN');
-        if (alamat) barisBriva(model, 'center', alamat);
-        if (hp) barisBriva(model, 'center', 'Telp/WA: ' + hp);
+        if (namaUsaha && namaUsaha !== '-') barisBriva(model, 'center', namaUsaha);
+        if (alamat) bungkusTengahBriva(model, alamat);
         barisBriva(model, 'spacer', '');
         barisBriva(model, 'left', ambil('briva-tgl') || tanggalBrivaSekarang());
         const idMerchant = ambil('briva-id-merchant') || d.idMerchant;
         const idOutlet = ambil('briva-id-outlet') || d.idOutlet;
-        if (idMerchant) barisBriva(model, 'left', kvBriva('ID Merchant', idMerchant));
-        if (idOutlet) barisBriva(model, 'left', kvBriva('ID Outlet', idOutlet));
-        barisBriva(model, 'left', kvBriva('No Ref', ambil('briva-ref') || '-'));
+        if (idMerchant) barisKvBriva(model, 'ID Merchant', idMerchant);
+        if (idOutlet) barisKvBriva(model, 'ID Outlet', idOutlet);
+        barisKvBriva(model, 'No Ref', ambil('briva-ref') || '-');
         barisBriva(model, 'spacer', '');
-        barisBriva(model, 'left', kvBriva('Transaksi', 'Pembayaran Briva'));
-        barisBriva(model, 'left', kvBriva('Nomor Briva', ambil('briva-nomor') || '-'));
-        barisBriva(model, 'left', kvBriva('Instansi', ambil('briva-instansi') || d.instansi));
-        barisBriva(model, 'left', kvBriva('Nama', ambil('briva-nama') || '-'));
-        barisBriva(model, 'left', kvBriva('Keterangan', ambil('briva-ket') || d.keterangan));
-        barisBriva(model, 'left', kvBriva('Jumlah Bayar', formatRupiahBriva(jumlah)));
-        barisBriva(model, 'left', kvBriva('Admin Bank', formatRupiahBriva(admin)));
-        barisBriva(model, 'left', kvBriva('Total', formatRupiahBriva(total)));
-        barisBriva(model, 'left', kvBriva('Status', ambil('briva-status') || 'Sukses'));
+        barisKvBriva(model, 'Transaksi', 'Pembayaran Briva');
+        barisKvBriva(model, 'Nomor Briva', ambil('briva-nomor') || '-');
+        barisKvBriva(model, 'Instansi', ambil('briva-instansi') || d.instansi);
+        barisKvBriva(model, 'Nama', ambil('briva-nama') || '-');
+        barisKvBriva(model, 'Keterangan', ambil('briva-ket') || d.keterangan);
+        barisKvBriva(model, 'Jumlah Bayar', formatRupiahBriva(jumlah));
+        barisKvBriva(model, 'Admin Bank', formatRupiahBriva(admin));
+        barisKvBriva(model, 'Total', formatRupiahBriva(total));
+        barisKvBriva(model, 'Status', ambil('briva-status') || 'Sukses');
         barisBriva(model, 'spacer', '');
         if (hp) { barisBriva(model, 'center', 'Informasi lebih lanjut,'); barisBriva(model, 'center', 'Hubungi ' + hp); }
         barisBriva(model, 'center fw-bold', 'Terima kasih');
         barisBriva(model, 'spacer', '');
-        barisBriva(model, 'center', d.penutup);
+        bungkusTengahBriva(model, d.penutup);
         if (currentTab === 'briva' && typeof renderReceiptLogo === 'function') renderReceiptLogo();
     }
 
