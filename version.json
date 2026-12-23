@@ -1,10 +1,11 @@
 {
-  "version": "1.5.4",
-  "versionCode": 12,
+  "version": "1.5.5",
+  "versionCode": 13,
   "forceUpdate": true,
   "downloadUrl": "https://raw.githubusercontent.com/irvan1406/print2/main/app/VanNota-Android.apk",
-  "message": "Ada menu Struk BRIVA dan Bagikan dari BRImo. Update ini wajib agar aplikasi tetap bisa dipakai.",
+  "message": "Ada template baru SPBU Genteng Wetan. Update ini wajib agar aplikasi tetap bisa dipakai.",
   "perubahan": [
+    "Template bawaan baru: SPBU Genteng Wetan — tata letak persis struk aslinya termasuk garis putus-putus, subsidi dihitung otomatis",
     "Menu baru Struk BRIVA: cetak tanda terima pembayaran BRIVA dengan kop nama usaha & logomu sendiri",
     "Bagikan struk dari BRImo langsung ke VanNota — form BRIVA terisi otomatis dari foto, tidak perlu ketik ulang",
     "Impor foto struk BRImo (OCR) di menu BRIVA: tanggal, No. Ref, nomor BRIVA, instansi & jumlah terbaca otomatis",
