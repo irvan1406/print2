@@ -632,6 +632,7 @@
                             <option value="3">Pom Alasrejo–Alasmalang</option>
                             <option value="4">Pom Farly</option>
                             <option value="5">Rogojampi</option>
+                            <option value="7">SPBU Genteng Wetan</option>
                             <option value="custom">Mode Custom</option>
                         </optgroup>
                         <optgroup id="global-optgroup" label="Template Global"></optgroup>
@@ -994,6 +995,38 @@
                         <div class="flex-between"><div>Vehicle No.</div><div><span class="out-plat"></span></div></div>
                         <div class="spacer"></div>
                         <div class="left">TERIMA KASIH &amp; SELAMAT JALAN</div>
+                    </div>
+
+                    <div id="model-7" class="receipt-container shadow-xl border model-view hidden">
+                        <div class="center"><span class="out-kode"></span></div>
+                        <div class="center"><span class="out-nama"></span></div>
+                        <div class="center"><span class="out-jalan"></span></div>
+                        <div class="flex-between"><div>Shift: <span class="out-shift"></span></div><div>No. Trans: <span class="out-notrans"></span></div></div>
+                        <div class="left">Waktu: <span class="out-waktu-full"></span></div>
+                        <div class="left text-line">--------------------------------</div>
+                        <div class="left">Pulau/Pompa : <span class="out-pompa"></span></div>
+                        <div class="left">Operator&nbsp;&nbsp;&nbsp;&nbsp;: <span class="out-op"></span></div>
+                        <div class="left">Jenis BBM&nbsp;&nbsp;&nbsp;: <span class="out-bbm"></span></div>
+                        <div class="left">Volume&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <span class="out-vol-titik"></span> liter</div>
+                        <div class="left text-line">--------------------------------</div>
+                        <div class="left">Informasi Harga BBM (Rp/Liter)</div>
+                        <div class="left">Harga Non Subsidi : <span class="out-harga-non"></span></div>
+                        <div class="left">Subsidi Pemerintah : <span class="out-subsidi-liter"></span></div>
+                        <div class="left">Harga Jual&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <span class="out-hj-koma"></span></div>
+                        <div class="left text-line">--------------------------------</div>
+                        <div class="left">Total Penjualan (Rp)</div>
+                        <div class="left">Tanpa Subsidi&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <span class="out-total-tanpa"></span></div>
+                        <div class="left">Subsidi Pemerintah : <span class="out-total-subsidi"></span></div>
+                        <div class="left">Dibayar Konsumen&nbsp;&nbsp;&nbsp;: <span class="out-dibayar-koma"></span></div>
+                        <div class="left text-line">--------------------------------</div>
+                        <div class="left">CASH</div>
+                        <div class="flex-between"><div></div><div><span class="out-dibayar-koma"></span></div></div>
+                        <div class="left text-line">--------------------------------</div>
+                        <div class="center">Anda mendapat subsidi dari</div>
+                        <div class="center">Pemerintah sebesar Rp <span class="out-total-subsidi"></span></div>
+                        <div class="center">(Perhitungan Subsidi Unaudited</div>
+                        <div class="center">atau Estimasi). Gunakan BBM</div>
+                        <div class="center">Subsidi secara bijak.</div>
                     </div>
 
                     <div id="model-custom" class="receipt-container shadow-xl border model-view hidden">
@@ -2075,6 +2108,7 @@
         '3': { kode: '54.684.05', nama: '', jalan: 'JL. WONGSOREJO DESA ALASREJO', kota: '', telp: '', shift: '', notrans: '0621', tgl: '09/04/2026', jam: '09', menit: '48', detik: '00', pompa: '05', op: '', plat: 'Not Entered', pengemudi: '', bbm: 'PERTALITE', vol: '1.00', hj: '10000', bayar: '10000' },
         '4': { kode: '54.684.23', nama: 'PASTI PAS (FARLY)', jalan: 'JL. Jend. Gatot subroto km 07', kota: 'Bulusan - Banyuwangi', telp: 'Telep. 0333 416704', shift: '', notrans: '099897', tgl: '09/04/2026', jam: '10', menit: '32', detik: '00', pompa: '08', op: '', plat: 'Not Entered', pengemudi: '', bbm: 'PERTALITE', vol: '1.00', hj: '10000', bayar: '10000' },
         '5': { kode: '54,684,26', nama: '', jalan: 'JL.Songgon-Pengatigan', kota: 'ROGOJAMPI-BANYUWANGI', telp: '', shift: '', notrans: '05943', tgl: '07/11/2026', jam: '15', menit: '19', detik: '00', pompa: '04', op: '', plat: 'Not Entered', pengemudi: '', bbm: 'PERTALITE', vol: '2.70', hj: '10000', bayar: '27000' },
+        '7': { kode: '5468415', nama: 'SPBU GENTENG WETAN', jalan: 'DS. GENTENG WETAN', kota: '', telp: '', shift: '1', notrans: '3565272', tgl: '21/12/2026', jam: '11', menit: '26', detik: '57', pompa: '2', op: 'LINA', plat: '', pengemudi: '', bbm: 'PERTALITE', vol: '2.50', hj: '10000', bayar: '25000' },
         '6': { kode: '54.684.08', nama: '', jalan: 'JL. KRIKILAN', kota: 'BANYUWANGI ', telp: '(0333)8521250', shift: '', notrans: '5416', tgl: '16/11/2026', jam: '09', menit: '20', detik: '00', pompa: '09', op: '', plat: 'Not Entered', pengemudi: '', bbm: 'PERTALITE', vol: '4.00', hj: '10000', bayar: '40000' },
     };
 
@@ -3384,6 +3418,18 @@
             updateSemuaData('.out-vol-koma', volStr.replace('.', ','));
             updateSemuaData('.out-hj-polos', hj);
             updateSemuaData('.out-tot-bayar-polos', totBayar);
+            const fmtKoma = n => Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            const subsidiLiter = 5929;
+            updateSemuaData('.out-shift', document.getElementById('in-shift').value);
+            updateSemuaData('.out-op', document.getElementById('in-op').value);
+            updateSemuaData('.out-waktu-full', `${tgl} ${jam}:${menit}:${document.getElementById('in-detik').value}`);
+            updateSemuaData('.out-vol-titik', vol ? vol.toFixed(2) : '');
+            updateSemuaData('.out-harga-non', fmtKoma(hj + subsidiLiter));
+            updateSemuaData('.out-subsidi-liter', fmtKoma(subsidiLiter));
+            updateSemuaData('.out-hj-koma', fmtKoma(hj));
+            updateSemuaData('.out-total-tanpa', fmtKoma(vol * (hj + subsidiLiter)));
+            updateSemuaData('.out-total-subsidi', fmtKoma(vol * subsidiLiter));
+            updateSemuaData('.out-dibayar-koma', fmtKoma(totBayar));
         }
     }
 
