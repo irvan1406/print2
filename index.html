@@ -513,6 +513,38 @@
         html[data-theme="dark"] #brivaForm input[type="text"], html[data-theme="dark"] #brivaForm input[type="number"], html[data-theme="dark"] #brivaForm input[type="url"], html[data-theme="dark"] #brivaForm textarea, html[data-theme="dark"] #brivaForm select { color: #fff; }
         .app-brand { cursor: pointer; -webkit-tap-highlight-color: transparent; }
         .font-spbu { letter-spacing: -.7px; }
+        /* Anti-overflow mobile (panel pengaturan/admin di APK): tanpa bergantung Tailwind CDN */
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { max-width: 100%; overflow-x: hidden; }
+        .settings-sheet, .sheet-body, .settings-section, .setting-copy, .setting-row { min-width: 0; max-width: 100%; }
+        .sheet-body { grid-template-columns: minmax(0, 1fr); }
+        .settings-section input, .settings-section textarea, .settings-section select, .settings-section button { max-width: 100%; }
+        .setting-copy { overflow-wrap: anywhere; }
+        .setting-row { flex-wrap: wrap; }
+        .admin-global-box { margin-top: 16px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); min-width: 0; }
+        .admin-global-actions { display: grid; grid-template-columns: minmax(0,1fr); gap: 9px; margin-top: 10px; }
+        .admin-global-actions button, .admin-global-box .primary-button, .admin-global-box .secondary-button { width: 100%; min-height: 46px; white-space: normal; overflow-wrap: anywhere; }
+        .admin-global-input { width: 100%; margin-top: 8px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font-size: 14px; }
+        .admin-global-status { margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--text-soft); overflow-wrap: anywhere; }
+        .tpl-global-row { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); }
+        .tpl-global-row .tpl-global-nama { font-size: 13px; font-weight: 750; overflow-wrap: anywhere; }
+        .tpl-global-row .tpl-global-sub { font-size: 11px; color: var(--text-soft); overflow-wrap: anywhere; }
+        .tpl-global-btns { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+        .tpl-global-btns button { min-height: 44px; width: 100%; white-space: normal; }
+        @media (max-width: 767px) {
+            .sheet-body { padding: 14px 12px 20px; }
+            .settings-section { padding: 14px 12px; }
+            .sheet-header { padding: 16px 14px; }
+            .setting-row { gap: 10px; }
+            .setting-row > .secondary-button { flex: 1 1 42%; min-height: 44px; white-space: normal; }
+            #admin-template-list .setting-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+            #admin-template-list .setting-copy { grid-column: 1 / -1; }
+            .template-file-actions { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+            .template-file-btn { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+            #zoom-container, #view-spbu-wrapper, #view-briva-wrapper { max-width: 100%; }
+            .receipt-container { max-width: 100%; }
+            #print-area { overflow-x: hidden; max-width: 100%; }
+        }
     </style>
     <link rel="icon" type="image/png" href="icon-512.png">
     <link rel="apple-touch-icon" href="icon-512.png">
@@ -1196,6 +1228,33 @@
                     <div class="setting-copy"><strong>Statistik penggunaan (bot Telegram)</strong><span>Alamat endpoint bot statistik dan kunci aplikasinya. Isi, lalu Publikasikan ke Global agar semua pengguna terhubung ke bot yang sama. Laporan yang masuk ke Telegram admin: buka aplikasi (online), mencetak, keluar + lama pemakaian — lengkap dengan jamnya.</span></div>
                     <input type="url" id="stats-endpoint" placeholder="https://domain-kamu/event" oninput="simpanCfgStatistikLokal()" style="width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px;">
                     <input type="text" id="stats-key" placeholder="Kunci aplikasi (APP_KEY di server bot)" oninput="simpanCfgStatistikLokal()" style="width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px;">
+                </div>
+                <div class="admin-global-box" id="admin-global-box">
+                    <div class="setting-copy"><strong>Template Global (semua pengguna)</strong><span>Template di daftar ini tampil di pemilih template semua pengguna aplikasi. Tambah lewat impor berkas JSON VanNota, atau hapus dari daftar. Pengguna lain menerimanya saat aplikasi dibuka atau dimuat ulang (perlu online). Menambah/menghapus butuh login admin Supabase; sesi login hanya tersimpan di HP ini.</span></div>
+                    <p class="admin-global-status" id="global-template-status">Memuat daftar template global…</p>
+                    <div id="global-template-list"></div>
+                    <div id="global-admin-login">
+                        <input class="admin-global-input" type="email" id="global-admin-email" placeholder="Email admin Supabase" autocomplete="username">
+                        <input class="admin-global-input" type="password" id="global-admin-password" placeholder="Kata sandi admin Supabase" autocomplete="current-password">
+                        <div class="admin-global-actions">
+                            <button class="secondary-button" type="button" onclick="loginAdminSupabase()">Login Admin Supabase</button>
+                        </div>
+                    </div>
+                    <div id="global-admin-tools" class="hidden">
+                        <div class="admin-global-actions">
+                            <button class="primary-button" type="button" onclick="document.getElementById('in-global-template-file').click()">Impor Template Global</button>
+                            <button class="secondary-button" type="button" onclick="muatTemplateGlobal(true)">Muat Ulang Daftar Global</button>
+                            <button class="secondary-button" type="button" onclick="logoutAdminSupabase()">Keluar Login Admin</button>
+                        </div>
+                        <input type="file" id="in-global-template-file" accept=".json,application/json" class="hidden">
+                        <div id="global-template-preview" class="hidden" style="margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2);">
+                            <div class="setting-copy"><strong id="global-template-preview-nama">Pratinjau template global</strong><span id="global-template-preview-info"></span></div>
+                            <div class="admin-global-actions">
+                                <button class="primary-button" type="button" onclick="terbitkanImporGlobal()">Terbitkan ke Semua Pengguna</button>
+                                <button class="secondary-button" type="button" onclick="batalImporGlobal()">Batal</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div style="margin-top: 16px;">
                     <div class="setting-copy"><strong>Kelola template tersimpan</strong><span>Pakai, ganti nama, ekspor jadi berkas JSON, atau hapus template yang tersimpan di perangkat ini. Template bawaan tidak bisa dihapus.</span></div>
@@ -2763,8 +2822,10 @@
             const t = templates[o.value];
             buatBaris(o.value, namaTemplateBersih(o.textContent), t && t.kode ? 'SPBU ' + t.kode : '', '');
         });
-        // Template global dari admin TIDAK ditampilkan sebagai baris sendiri (menghindari dobel dengan bawaan):
-        // ia menyatu sebagai template bawaan yang terpilih otomatis saat aplikasi dibuka.
+        if (Array.isArray(window.__globalTemplates) && window.__globalTemplates.length) {
+            buatGrup('Template Global');
+            window.__globalTemplates.forEach(t => buatBaris('global_' + t.id, t.name, 'Untuk semua pengguna', 'Global'));
+        }
         const simpanan = sel.querySelectorAll('#saved-optgroup option');
         if (simpanan.length) {
             buatGrup('Template Tersimpan');
@@ -2806,6 +2867,8 @@
         const cbWaktu = document.getElementById('admin-test-waktu');
         if (cbWaktu) cbWaktu.checked = !!testPrintPakaiWaktu;
         isiFormStatistikAdmin();
+        renderTemplateGlobal();
+        muatTemplateGlobal(false);
         bukaPanelAdmin();
         showToast('Mode admin aktif.', 'success');
     }
@@ -3001,6 +3064,263 @@
         }
     }
 
+
+    // ==============================================================
+    // TEMPLATE GLOBAL (SEMUA PENGGUNA) VIA SUPABASE
+    // Tabel: vannota_templates_global (lihat supabase-templates-global.sql)
+    // Baca: anon (semua pengguna). Tulis/hapus: admin login Supabase Auth.
+    // ==============================================================
+    window.__globalTemplates = [];
+    let imporGlobalTertunda = null;
+    const SB_TABEL_GLOBAL = 'vannota_templates_global';
+
+    function statusGlobal(teks) {
+        const el = document.getElementById('global-template-status');
+        if (el) el.textContent = teks;
+    }
+
+    function sesiAdminSupabase() {
+        try { return JSON.parse(localStorage.getItem('vannota_sb_admin') || 'null'); } catch (_) { return null; }
+    }
+
+    function renderAlatAdminGlobal() {
+        const sesi = sesiAdminSupabase();
+        const login = document.getElementById('global-admin-login');
+        const tools = document.getElementById('global-admin-tools');
+        if (login) login.classList.toggle('hidden', !!sesi);
+        if (tools) tools.classList.toggle('hidden', !sesi);
+    }
+
+    function normalisasiTemplateGlobal(row) {
+        if (!row || typeof row !== 'object') return null;
+        const hasil = validasiTemplateImpor({ nama: row.nama, html: row.html, data: row.data, ml: row.ml, mr: row.mr, logo: row.logo, logoSize: row.logo_size }, '');
+        if (!hasil.ok) return null;
+        return Object.assign({ id: String(row.id), diperbarui: row.diperbarui || row.updated_at || '' }, hasil.tpl);
+    }
+
+    function renderTemplateGlobal() {
+        const grup = document.getElementById('global-optgroup');
+        if (grup) {
+            grup.querySelectorAll('option[value^="global_"]').forEach(o => o.remove());
+            window.__globalTemplates.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = 'global_' + t.id;
+                opt.textContent = t.name;
+                grup.appendChild(opt);
+            });
+        }
+        const wadah = document.getElementById('global-template-list');
+        if (wadah) {
+            wadah.innerHTML = '';
+            if (!window.__globalTemplates.length) {
+                const p = document.createElement('p');
+                p.className = 'admin-global-status';
+                p.textContent = 'Belum ada template global. Impor berkas JSON untuk menambahkannya ke semua pengguna.';
+                wadah.appendChild(p);
+            }
+            window.__globalTemplates.forEach(t => {
+                const baris = document.createElement('div');
+                baris.className = 'tpl-global-row';
+                const nama = document.createElement('div');
+                nama.className = 'tpl-global-nama';
+                nama.textContent = t.name;
+                const sub = document.createElement('div');
+                sub.className = 'tpl-global-sub';
+                sub.textContent = 'Global untuk semua pengguna' + (t.diperbarui ? ' · diperbarui ' + String(t.diperbarui).slice(0, 10) : '');
+                const btns = document.createElement('div');
+                btns.className = 'tpl-global-btns';
+                const btnPakai = document.createElement('button');
+                btnPakai.className = 'secondary-button'; btnPakai.type = 'button'; btnPakai.textContent = 'Pakai';
+                btnPakai.addEventListener('click', () => {
+                    const sel = document.getElementById('in-desain');
+                    sel.value = 'global_' + t.id;
+                    sel.dispatchEvent(new Event('change', { bubbles: true }));
+                    showToast('Template global "' + t.name + '" sekarang dipakai.', 'success');
+                });
+                const btnHapus = document.createElement('button');
+                btnHapus.className = 'secondary-button'; btnHapus.type = 'button'; btnHapus.textContent = 'Hapus Global';
+                btnHapus.addEventListener('click', () => hapusTemplateGlobal(t.id, t.name));
+                btns.appendChild(btnPakai); btns.appendChild(btnHapus);
+                baris.appendChild(nama); baris.appendChild(sub); baris.appendChild(btns);
+                wadah.appendChild(baris);
+            });
+        }
+        renderAlatAdminGlobal();
+        updateTemplatePickerLabel();
+    }
+
+    async function muatTemplateGlobal(manual) {
+        try {
+            const r = await fetch(SB_URL + '/rest/v1/' + SB_TABEL_GLOBAL + '?select=id,nama,html,data,ml,mr,logo,logo_size,diperbarui&order=diperbarui.desc', {
+                headers: { 'apikey': SB_ANON, 'Authorization': 'Bearer ' + SB_ANON }, cache: 'no-store'
+            });
+            if (!r.ok) {
+                window.__globalTemplates = [];
+                renderTemplateGlobal();
+                statusGlobal(r.status === 404 || r.status === 400
+                    ? 'Tabel template global belum dibuat di Supabase. Jalankan SQL supabase-templates-global.sql di SQL Editor Supabase, lalu muat ulang.'
+                    : 'Daftar template global gagal dimuat (kode ' + r.status + '). Template bawaan dan tersimpan tetap bisa dipakai.');
+                return false;
+            }
+            const rows = await r.json();
+            window.__globalTemplates = (Array.isArray(rows) ? rows : []).map(normalisasiTemplateGlobal).filter(Boolean);
+            renderTemplateGlobal();
+            statusGlobal(window.__globalTemplates.length
+                ? window.__globalTemplates.length + ' template global aktif untuk semua pengguna.'
+                : 'Belum ada template global. Login admin lalu impor berkas JSON untuk menambahkannya.');
+            if (manual) showToast('Daftar template global dimuat ulang.', 'success');
+            return true;
+        } catch (_) {
+            window.__globalTemplates = window.__globalTemplates || [];
+            renderTemplateGlobal();
+            statusGlobal('Template global tidak terjangkau (offline?). Template bawaan dan tersimpan tetap bisa dipakai.');
+            return false;
+        }
+    }
+
+    async function loginAdminSupabase() {
+        const email = (document.getElementById('global-admin-email')?.value || '').trim();
+        const password = document.getElementById('global-admin-password')?.value || '';
+        if (!email || !password) { showToast('Isi email dan kata sandi admin Supabase dulu.', 'warning'); return; }
+        try {
+            statusGlobal('Login admin Supabase…');
+            const r = await fetch(SB_URL + '/auth/v1/token?grant_type=password', {
+                method: 'POST',
+                headers: { 'apikey': SB_ANON, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok || !j.access_token) {
+                statusGlobal('Login admin gagal. Periksa email/kata sandi admin Supabase, lalu coba lagi.');
+                showToast('Login admin Supabase gagal.', 'warning');
+                return;
+            }
+            localStorage.setItem('vannota_sb_admin', JSON.stringify({ access_token: j.access_token, refresh_token: j.refresh_token || '', email }));
+            const pw = document.getElementById('global-admin-password');
+            if (pw) pw.value = '';
+            renderAlatAdminGlobal();
+            statusGlobal('Login admin berhasil. Kamu bisa impor dan menghapus template global.');
+            showToast('Login admin Supabase berhasil.', 'success');
+            muatTemplateGlobal(false);
+        } catch (_) {
+            statusGlobal('Login admin gagal karena koneksi. Periksa internet, lalu coba lagi.');
+        }
+    }
+
+    function logoutAdminSupabase() {
+        localStorage.removeItem('vannota_sb_admin');
+        batalImporGlobal(true);
+        renderAlatAdminGlobal();
+        statusGlobal('Sesi admin dihapus dari HP ini. Daftar template global tetap tampil untuk semua pengguna.');
+        showToast('Keluar login admin Supabase.', 'info');
+    }
+
+    async function tokenAdminSegar() {
+        const sesi = sesiAdminSupabase();
+        if (!sesi || !sesi.access_token) return '';
+        // Coba pakai token yang ada; bila ditolak server, pemanggil menangani 401.
+        return sesi.access_token;
+    }
+
+    function batalImporGlobal(diam) {
+        imporGlobalTertunda = null;
+        const kotak = document.getElementById('global-template-preview');
+        if (kotak) kotak.classList.add('hidden');
+        if (!diam) showToast('Impor template global dibatalkan.', 'info');
+    }
+
+    async function terbitkanImporGlobal() {
+        if (!imporGlobalTertunda) { showToast('Tidak ada template global yang menunggu diterbitkan. Impor berkas JSON dulu.', 'warning'); return; }
+        const token = await tokenAdminSegar();
+        if (!token) { showToast('Login admin Supabase dulu untuk menerbitkan template global.', 'warning'); return; }
+        const tpl = imporGlobalTertunda;
+        const baris = {
+            nama: tpl.name, html: tpl.html, data: tpl.data || {},
+            ml: tpl.ml || 0, mr: tpl.mr || 0, logo: tpl.logo || '',
+            logo_size: tpl.logoSize || 75, diperbarui: new Date().toISOString()
+        };
+        try {
+            statusGlobal('Menerbitkan template global "' + tpl.name + '"…');
+            const r = await fetch(SB_URL + '/rest/v1/' + SB_TABEL_GLOBAL, {
+                method: 'POST',
+                headers: { 'apikey': SB_ANON, 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
+                body: JSON.stringify(baris)
+            });
+            if (r.status === 401 || r.status === 403) {
+                localStorage.removeItem('vannota_sb_admin');
+                renderAlatAdminGlobal();
+                statusGlobal('Sesi admin ditolak atau kedaluwarsa. Login admin Supabase lagi, lalu terbitkan ulang.');
+                showToast('Sesi admin ditolak. Login lagi dulu.', 'warning');
+                return;
+            }
+            if (!r.ok) {
+                statusGlobal('Template global gagal diterbitkan (kode ' + r.status + '). Pastikan tabel vannota_templates_global dan kebijakan RLS-nya sudah dibuat dari supabase-templates-global.sql.');
+                showToast('Gagal menerbitkan template global.', 'warning');
+                return;
+            }
+            batalImporGlobal(true);
+            await muatTemplateGlobal(false);
+            statusGlobal('Template global "' + tpl.name + '" terbit. Pengguna lain mendapatkannya saat aplikasi dibuka atau dimuat ulang.');
+            showToast('Template global "' + tpl.name + '" terbit untuk semua pengguna.', 'success');
+        } catch (_) {
+            statusGlobal('Template global gagal diterbitkan karena koneksi. Periksa internet, lalu coba lagi.');
+        }
+    }
+
+    async function hapusTemplateGlobal(id, nama) {
+        const token = await tokenAdminSegar();
+        if (!token) { showToast('Login admin Supabase dulu untuk menghapus template global.', 'warning'); return; }
+        if (!await appConfirm('Hapus template global?', 'Template "' + nama + '" akan hilang dari pemilih template SEMUA pengguna sesudah mereka memuat ulang aplikasi.', 'Hapus Global', 'Batal')) return;
+        try {
+            statusGlobal('Menghapus template global "' + nama + '"…');
+            const r = await fetch(SB_URL + '/rest/v1/' + SB_TABEL_GLOBAL + '?id=eq.' + encodeURIComponent(id), {
+                method: 'DELETE',
+                headers: { 'apikey': SB_ANON, 'Authorization': 'Bearer ' + token, 'Prefer': 'return=representation' }
+            });
+            if (r.status === 401 || r.status === 403) {
+                localStorage.removeItem('vannota_sb_admin');
+                renderAlatAdminGlobal();
+                statusGlobal('Sesi admin ditolak atau kedaluwarsa. Login admin Supabase lagi, lalu hapus ulang.');
+                return;
+            }
+            if (!r.ok) {
+                statusGlobal('Template global gagal dihapus (kode ' + r.status + '). Periksa tabel dan kebijakan RLS di Supabase.');
+                return;
+            }
+            const sel = document.getElementById('in-desain');
+            if (sel && sel.value === 'global_' + id) { sel.value = '6'; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+            await muatTemplateGlobal(false);
+            statusGlobal('Template global "' + nama + '" terhapus. Pengguna lain kehilangan template ini saat aplikasi dibuka atau dimuat ulang.');
+            showToast('Template global "' + nama + '" terhapus.', 'success');
+        } catch (_) {
+            statusGlobal('Template global gagal dihapus karena koneksi. Periksa internet, lalu coba lagi.');
+        }
+    }
+
+    document.addEventListener('change', function(e) {
+        if (!e.target || e.target.id !== 'in-global-template-file') return;
+        const berkas = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!berkas) return;
+        const pembaca = new FileReader();
+        pembaca.onload = () => {
+            let obj;
+            try { obj = JSON.parse(String(pembaca.result || '')); }
+            catch (err) { appNotice('Impor template global gagal', 'Berkas "' + berkas.name + '" bukan JSON yang valid. Pilih berkas .json hasil ekspor VanNota.'); return; }
+            const hasil = validasiTemplateImpor(obj, berkas.name);
+            if (!hasil.ok) { appNotice('Impor template global gagal', hasil.pesan); return; }
+            imporGlobalTertunda = hasil.tpl;
+            const namaEl = document.getElementById('global-template-preview-nama');
+            const infoEl = document.getElementById('global-template-preview-info');
+            if (namaEl) namaEl.textContent = 'Pratinjau global: ' + hasil.tpl.name;
+            if (infoEl) infoEl.textContent = 'Template "' + hasil.tpl.name + '" siap diterbitkan ke semua pengguna. Tekan Terbitkan ke Semua Pengguna untuk menambahkannya.';
+            document.getElementById('global-template-preview')?.classList.remove('hidden');
+            showToast('Pratinjau template global "' + hasil.tpl.name + '" siap diterbitkan.', 'info');
+        };
+        pembaca.onerror = () => appNotice('Impor template global gagal', 'Berkas template gagal dibaca dari perangkat. Coba pilih berkasnya lagi.');
+        pembaca.readAsText(berkas);
+    });
+
     // ==============================================================
     // FONT TIPIS TINGGI (SPBU) + LOGO BAWAAN
     // ==============================================================
@@ -3148,7 +3468,7 @@
         const val = this.value;
         const isCustom = val === 'custom';
         const isSaved = val.startsWith('saved_');
-        const isGlobal = val === 'global';
+        const isGlobal = val === 'global' || val.startsWith('global_');
 
         document.getElementById('btn-delete-template').classList.toggle('hidden', !isSaved);
         document.getElementById('btn-delete-template-card').classList.toggle('hidden', !isSaved);
@@ -3162,7 +3482,9 @@
             applyGlobalMargin();
         } else if (isSaved || isGlobal) {
             const index = parseInt(val.split('_')[1]);
-            const tpl = isGlobal ? (window.__globalTemplate || { html: '', data: {} }) : savedTemplates[index];
+            const tpl = val.startsWith('global_')
+                ? ((window.__globalTemplates || []).find(t => 'global_' + t.id === val) || { html: '', data: {} })
+                : (isGlobal ? (window.__globalTemplate || { html: '', data: {} }) : savedTemplates[index]);
             const savedContainer = document.getElementById('model-saved');
             savedContainer.innerHTML = tpl.html;
             savedContainer.classList.remove('hidden');
@@ -4320,6 +4642,7 @@
     window.addEventListener('DOMContentLoaded', async () => {
         syncSettingsUI();
         await muatKonfigurasiGlobal();
+        await muatTemplateGlobal(false);
         mulaiSesiStatistik();
         loadSavedTemplates();
         renderRiwayat();
