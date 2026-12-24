@@ -1105,12 +1105,19 @@
             <section id="admin-settings-section" class="settings-section hidden">
                 <h3 class="settings-section-title"><span>Mode Admin</span><span class="soft-badge">Aktif</span></h3>
                 <div class="setting-copy" style="margin-bottom: 12px;">
-                    <strong>Panel khusus admin</strong>
-                    <span>Impor template, ganti logo struk, ubah teks tes cetak, dan terbitkan template global. Perubahan global berlaku untuk semua pengguna setelah dipublikasikan.</span>
+                    <strong>Admin Template</strong>
+                    <span>Impor template dari berkas JSON VanNota (seperti berkas template yang dikirim developer), lalu simpan sebagai template tersimpan di perangkat ini dan langsung bisa dipilih. Template bawaan tidak bisa dihapus. Bagian lain panel admin: ganti logo struk, ubah teks tes cetak, dan terbitkan template global.</span>
                 </div>
                 <div class="connection-actions">
-                    <button class="secondary-button" type="button" onclick="document.getElementById('in-template-file').click()">Impor template</button>
+                    <button class="secondary-button" type="button" onclick="document.getElementById('in-template-file').click()">Impor Template</button>
                     <button class="secondary-button" type="button" onclick="keluarModeAdmin()">Keluar mode admin</button>
+                </div>
+                <div id="admin-template-preview" class="hidden" style="margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface);">
+                    <div class="setting-copy"><strong id="admin-template-preview-nama">Pratinjau template</strong><span id="admin-template-preview-info"></span></div>
+                    <div class="connection-actions" style="margin-top: 10px;">
+                        <button class="secondary-button" type="button" onclick="simpanImporTemplate()">Simpan Template</button>
+                        <button class="secondary-button" type="button" onclick="batalImporTemplate()">Batal</button>
+                    </div>
                 </div>
                 <div style="margin-top: 16px;">
                     <div class="setting-copy"><strong>Logo struk (global)</strong><span>Pilih berkas gambar logo. Setelah dipublikasikan, logo ini dipakai semua pengguna.</span></div>
@@ -1191,7 +1198,7 @@
                     <input type="text" id="stats-key" placeholder="Kunci aplikasi (APP_KEY di server bot)" oninput="simpanCfgStatistikLokal()" style="width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 13px;">
                 </div>
                 <div style="margin-top: 16px;">
-                    <div class="setting-copy"><strong>Kelola template tersimpan</strong><span>Ganti nama atau hapus template yang tersimpan di perangkat ini.</span></div>
+                    <div class="setting-copy"><strong>Kelola template tersimpan</strong><span>Pakai, ganti nama, ekspor jadi berkas JSON, atau hapus template yang tersimpan di perangkat ini. Template bawaan tidak bisa dihapus.</span></div>
                     <div id="admin-template-list" style="margin-top: 8px;"></div>
                 </div>
             </section>
@@ -2493,14 +2500,79 @@
 
     function bersihHTMLTemplate(html) {
         const dok = new DOMParser().parseFromString(String(html || ''), 'text/html');
-        dok.querySelectorAll('script, iframe, object, embed, link').forEach(el => el.remove());
+        dok.querySelectorAll('script, iframe, object, embed, link, meta, base, form, input, button, textarea, select, style, title, frame, frameset, applet, audio, video, source, track').forEach(el => el.remove());
         dok.querySelectorAll('*').forEach(el => {
             Array.from(el.attributes).forEach(at => {
                 const n = at.name.toLowerCase();
-                if (n.startsWith('on') || ((n === 'href' || n === 'src') && /^javascript:/i.test(at.value))) el.removeAttribute(at.name);
+                const v = String(at.value || '');
+                if (n.startsWith('on') || n === 'srcset' || n === 'formaction' || n === 'xlink:href' || n === 'ping' ||
+                    ((n === 'href' || n === 'src' || n === 'action' || n === 'background') && /^\s*(javascript|vbscript|data\s*:\s*text)/i.test(v)) ||
+                    (n === 'style' && /(expression\s*\(|url\s*\(\s*['"]?\s*(javascript|vbscript|data\s*:\s*text)|-moz-binding|behavior\s*:)/i.test(v))) {
+                    el.removeAttribute(at.name);
+                }
             });
         });
         return dok.body.innerHTML;
+    }
+
+    // Validasi berkas template JSON VanNota. Mengembalikan {ok, pesan} atau {ok:true, tpl}.
+    function validasiTemplateImpor(obj, namaBerkas) {
+        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, pesan: 'Isi berkas bukan objek JSON template. Pilih berkas .json hasil ekspor VanNota.' };
+        if (obj.aplikasi !== undefined && String(obj.aplikasi) !== 'VanNota') return { ok: false, pesan: 'Field "aplikasi" bukan "VanNota" (isinya: ' + String(obj.aplikasi).slice(0, 40) + '). Berkas ini bukan template VanNota.' };
+        if (obj.jenis !== undefined && String(obj.jenis) !== 'template-struk') return { ok: false, pesan: 'Field "jenis" bukan "template-struk" (isinya: ' + String(obj.jenis).slice(0, 40) + '). Berkas ini bukan template struk VanNota.' };
+        if (typeof obj.html !== 'string' || !obj.html.trim()) return { ok: false, pesan: 'Field "html" kosong atau tidak ada. Template harus punya struktur struk (html).' };
+        if (obj.html.length > 500000) return { ok: false, pesan: 'Field "html" terlalu besar (lebih dari 500 ribu karakter). Kecilkan template-nya dulu.' };
+        if (obj.data !== undefined && (typeof obj.data !== 'object' || obj.data === null || Array.isArray(obj.data))) return { ok: false, pesan: 'Field "data" harus berupa objek isian form, bukan ' + (Array.isArray(obj.data) ? 'daftar' : typeof obj.data) + '.' };
+        const angka = (v, bawaan) => { const n = Number(v); return Number.isFinite(n) ? n : bawaan; };
+        const nama = String(obj.nama || String(namaBerkas || '').replace(/\.json$/i, '') || 'Template Impor').trim().slice(0, 60) || 'Template Impor';
+        const dataBersih = {};
+        if (obj.data) Object.keys(obj.data).forEach(k => { const v = obj.data[k]; if (typeof v === 'string' || typeof v === 'number') dataBersih[k] = String(v).slice(0, 200); });
+        return { ok: true, tpl: {
+            name: nama,
+            html: bersihHTMLTemplate(obj.html),
+            ml: Math.max(-20, Math.min(20, angka(obj.ml, 0))),
+            mr: Math.max(-20, Math.min(20, angka(obj.mr, 0))),
+            logo: (typeof obj.logo === 'string' && obj.logo.startsWith('data:image') && obj.logo.length < 2000000) ? obj.logo : '',
+            logoSize: Math.max(20, Math.min(100, angka(obj.logoSize, 75))),
+            data: dataBersih
+        } };
+    }
+
+    let imporTemplateTertunda = null;
+
+    function tampilPratinjauImpor(tpl) {
+        imporTemplateTertunda = tpl;
+        const kotak = document.getElementById('admin-template-preview');
+        const namaEl = document.getElementById('admin-template-preview-nama');
+        const infoEl = document.getElementById('admin-template-preview-info');
+        if (namaEl) namaEl.textContent = 'Pratinjau: ' + tpl.name;
+        if (infoEl) {
+            const isi = Object.keys(tpl.data || {}).filter(k => tpl.data[k] !== '').length;
+            infoEl.textContent = 'Template "' + tpl.name + '" siap disimpan sebagai template tersimpan di perangkat ini (' + isi + ' isian form ikut terbawa). Tekan Simpan Template untuk menambahkannya, lalu template langsung terpilih dan bisa dipakai.';
+        }
+        if (kotak) kotak.classList.remove('hidden');
+    }
+
+    function batalImporTemplate() {
+        imporTemplateTertunda = null;
+        const kotak = document.getElementById('admin-template-preview');
+        if (kotak) kotak.classList.add('hidden');
+        showToast('Impor template dibatalkan.', 'info');
+    }
+
+    function simpanImporTemplate() {
+        if (!imporTemplateTertunda) { showToast('Tidak ada template yang menunggu disimpan. Impor berkas JSON dulu.', 'warning'); return; }
+        const tpl = imporTemplateTertunda;
+        imporTemplateTertunda = null;
+        const kotak = document.getElementById('admin-template-preview');
+        if (kotak) kotak.classList.add('hidden');
+        savedTemplates.push(tpl);
+        try { localStorage.setItem('notaku_templates', JSON.stringify(savedTemplates)); }
+        catch (e) { savedTemplates.pop(); showToast('Penyimpanan perangkat penuh, template gagal disimpan. Hapus template/logo lama dulu.', 'warning'); return; }
+        loadSavedTemplates();
+        document.getElementById('in-desain').value = 'saved_' + (savedTemplates.length - 1);
+        document.getElementById('in-desain').dispatchEvent(new Event('change'));
+        showToast('Template "' + tpl.name + '" berhasil ditambahkan dan langsung dipakai.', 'success');
     }
 
     document.getElementById('in-template-file').addEventListener('change', function(e) {
@@ -2509,21 +2581,15 @@
         if (!berkas) return;
         const pembaca = new FileReader();
         pembaca.onload = () => {
-            try {
-                const obj = JSON.parse(String(pembaca.result || ''));
-                if (!obj || typeof obj.html !== 'string' || !obj.html.trim()) throw new Error('isi kosong');
-                const nama = String(obj.nama || berkas.name.replace(/\.json$/i, '') || 'Template Impor').slice(0, 60);
-                savedTemplates.push({ name: nama, html: bersihHTMLTemplate(obj.html), ml: obj.ml || 0, mr: obj.mr || 0, logo: (typeof obj.logo === 'string' && obj.logo.startsWith('data:image') && obj.logo.length < 2000000) ? obj.logo : '', logoSize: obj.logoSize || 75, data: (obj.data && typeof obj.data === 'object') ? obj.data : {} });
-                localStorage.setItem('notaku_templates', JSON.stringify(savedTemplates));
-                loadSavedTemplates();
-                document.getElementById('in-desain').value = 'saved_' + (savedTemplates.length - 1);
-                document.getElementById('in-desain').dispatchEvent(new Event('change'));
-                showToast('Template "' + nama + '" berhasil diimpor dan langsung dipakai.', 'success');
-            } catch (err) {
-                showToast('Berkas bukan template VanNota yang valid.', 'warning');
-            }
+            let obj;
+            try { obj = JSON.parse(String(pembaca.result || '')); }
+            catch (err) { appNotice('Impor template gagal', 'Berkas "' + berkas.name + '" bukan JSON yang valid, jadi tidak bisa dibaca sebagai template. Pilih berkas .json hasil ekspor VanNota.'); return; }
+            const hasil = validasiTemplateImpor(obj, berkas.name);
+            if (!hasil.ok) { appNotice('Impor template gagal', hasil.pesan); return; }
+            tampilPratinjauImpor(hasil.tpl);
+            showToast('Pratinjau template "' + hasil.tpl.name + '" siap. Tekan Simpan Template untuk menambahkannya.', 'info');
         };
-        pembaca.onerror = () => showToast('Berkas template gagal dibaca.', 'warning');
+        pembaca.onerror = () => appNotice('Impor template gagal', 'Berkas template gagal dibaca dari perangkat. Coba pilih berkasnya lagi.');
         pembaca.readAsText(berkas);
     });
 
@@ -2958,6 +3024,16 @@
             kuat.textContent = tpl.name;
             salin.appendChild(kuat);
             baris.appendChild(salin);
+            const btnPakai = document.createElement('button');
+            btnPakai.className = 'secondary-button';
+            btnPakai.type = 'button';
+            btnPakai.textContent = 'Pakai';
+            btnPakai.addEventListener('click', () => pakaiTemplateTersimpan(index));
+            const btnEkspor = document.createElement('button');
+            btnEkspor.className = 'secondary-button';
+            btnEkspor.type = 'button';
+            btnEkspor.textContent = 'Ekspor';
+            btnEkspor.addEventListener('click', () => eksporTemplateTersimpan(index));
             const btnNama = document.createElement('button');
             btnNama.className = 'secondary-button';
             btnNama.type = 'button';
@@ -2968,7 +3044,9 @@
             btnHapus.type = 'button';
             btnHapus.textContent = 'Hapus';
             btnHapus.addEventListener('click', () => hapusTemplateAdmin(index));
+            baris.appendChild(btnPakai);
             baris.appendChild(btnNama);
+            baris.appendChild(btnEkspor);
             baris.appendChild(btnHapus);
             wadah.appendChild(baris);
         });
@@ -2982,6 +3060,7 @@
         tpl.name = baru.trim().slice(0, 60);
         localStorage.setItem('notaku_templates', JSON.stringify(savedTemplates));
         loadSavedTemplates();
+        updateTemplatePickerLabel();
         showToast('Nama template diganti menjadi "' + tpl.name + '".', 'success');
     }
 
@@ -2989,10 +3068,29 @@
         const tpl = savedTemplates[index];
         if (!tpl) return;
         if (!await appConfirm('Hapus template?', 'Template "' + tpl.name + '" akan dihapus dari perangkat dan tidak dapat dipulihkan.', 'Hapus', 'Batal')) return;
+        const aktif = document.getElementById('in-desain').value;
         savedTemplates.splice(index, 1);
         localStorage.setItem('notaku_templates', JSON.stringify(savedTemplates));
         loadSavedTemplates();
+        if (aktif === 'saved_' + index || (aktif.startsWith('saved_') && parseInt(aktif.split('_')[1]) >= savedTemplates.length)) {
+            document.getElementById('in-desain').value = '6';
+            document.getElementById('in-desain').dispatchEvent(new Event('change'));
+        }
         showToast('Template "' + tpl.name + '" berhasil dihapus.', 'success');
+    }
+
+    function pakaiTemplateTersimpan(index) {
+        if (!savedTemplates[index]) return;
+        document.getElementById('in-desain').value = 'saved_' + index;
+        document.getElementById('in-desain').dispatchEvent(new Event('change'));
+        showToast('Template "' + savedTemplates[index].name + '" sekarang dipakai.', 'success');
+    }
+
+    function eksporTemplateTersimpan(index) {
+        const tpl = savedTemplates[index];
+        if (!tpl) return;
+        unduhBerkasTemplate({ aplikasi: 'VanNota', jenis: 'template-struk', versi: 1, nama: tpl.name, ml: tpl.ml || 0, mr: tpl.mr || 0, logo: tpl.logo || '', logoSize: tpl.logoSize || 75, html: tpl.html, data: tpl.data || {} });
+        showToast('Template "' + tpl.name + '" diekspor sebagai berkas JSON.', 'success');
     }
 
     function toggleFontSpbu(btnObj) {
