@@ -1,10 +1,12 @@
 {
-  "version": "1.5.5",
-  "versionCode": 13,
+  "version": "1.5.6",
+  "versionCode": 14,
   "forceUpdate": true,
   "downloadUrl": "https://raw.githubusercontent.com/irvan1406/print2/main/app/VanNota-Android.apk",
-  "message": "Ada template baru SPBU Genteng Wetan. Update ini wajib agar aplikasi tetap bisa dipakai.",
+  "message": "Ada template baru SPBU Format Inggris dan Admin Template untuk impor template JSON. Update ini wajib agar aplikasi tetap bisa dipakai.",
   "perubahan": [
+    "Template bawaan baru: SPBU Format Inggris — format struk bahasa Inggris (Receipt No., Pump No., Grade, Volume, Unit Price, Amount, Vehicle No.)",
+    "Admin Template: impor template dari file JSON langsung di aplikasi, kelola template tersimpan (ganti nama, ekspor, hapus)",
     "Template bawaan baru: SPBU Genteng Wetan — tata letak persis struk aslinya termasuk garis putus-putus, subsidi dihitung otomatis",
     "Menu baru Struk BRIVA: cetak tanda terima pembayaran BRIVA dengan kop nama usaha & logomu sendiri",
     "Bagikan struk dari BRImo langsung ke VanNota — form BRIVA terisi otomatis dari foto, tidak perlu ketik ulang",
